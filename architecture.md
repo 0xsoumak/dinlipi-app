@@ -34,7 +34,7 @@ The prototype they were locked from, which shows every behaviour, is in git hist
 - On this day, random old page, plain-text search with highlights
 - Read and edit in place, light Markdown (lists, links, bold, italic, quotes)
 - Look settings: 4 palettes × light/dark, 5 writing fonts, 3 sizes, synced between devices
-- Export: every entry as Markdown, one file per day, in a zip
+- Export: every entry as Markdown, one file per day, in a zip built on the device (a server-side zip of a big journal would pass the Worker's 10 ms CPU limit)
 - Auth exactly as Kharcha: email → authenticator code (new devices) → PIN; fingerprint unlock on Android
 - Two users in one database: real (`prod`) and dummy-data (`dev`)
 
@@ -53,12 +53,12 @@ The prototype they were locked from, which shows every behaviour, is in git hist
 | Monorepo | pnpm workspaces + Turborepo, Node ≥ 24 |
 | Language | TypeScript everywhere |
 | API | Hono on Cloudflare Workers |
-| Database | Cloudflare D1 + Drizzle ORM; SQLite FTS5 for search |
+| Database | Cloudflare D1 + Drizzle ORM |
 | Validation | Zod 4 schemas shared by API, web and mobile (`packages/shared`) |
 | API client | Hono RPC client (`hc`): end-to-end types, no codegen |
 | Data fetching | TanStack Query (web and mobile) |
 | Web | React 19 + React Router v8 in **SPA mode** (no SSR), Vite |
-| Web UI | Base UI + Tailwind CSS v4 + Motion; fonts self-hosted with Fontsource |
+| Web UI | Tailwind CSS v4 on the locked tokens, plain CSS animations, the native `popover` for the look panel; fonts self-hosted with Fontsource |
 | Mobile | Expo SDK 58 (React Native) + Expo Router |
 | Mobile UI | `StyleSheet` on the same tokens as web (`theme.ts`, kept equal to `tokens.css` by a test) + Reanimated |
 | Mobile security | `expo-local-authentication` (fingerprint), `expo-secure-store` (tokens), `expo-screen-capture` (hide content in recents, block screenshots) |
@@ -133,7 +133,6 @@ Timestamps are UTC ISO strings. `local_date` is the day the entry belongs to in 
 | Table | Key columns |
 |---|---|
 | `entries` | id (client-generated, so a retried save never duplicates), user_id, body (Markdown text), kind (`thought` / `dream`), mood (0–4 or null), local_date, written_at, created_at, updated_at, deleted_at |
-| `entries_fts` | FTS5 table over `body`, kept in step with `entries` by triggers |
 | `settings` | user_id, timezone, palette (paper/stone/dusk/cocoa), mode (auto/light/dark), font (literata/fraunces/lora/shantell/figtree), text_size (s/m/l), auto_lock_seconds (0/30/60/300, default 60), updated_at |
 
 ### Identity and security (as Kharcha)
@@ -152,7 +151,7 @@ Timestamps are UTC ISO strings. `local_date` is the day the entry belongs to in 
 - Auth indexes as Kharcha
 
 ### Migrations
-Drizzle generates SQL into `packages/db/migrations` (FTS5 table and triggers hand-written in a custom migration); `pnpm db:check` verifies schema and migrations agree. CI applies them with `wrangler d1 migrations apply --remote` before deploying code.
+Drizzle generates SQL into `packages/db/migrations`; `pnpm db:check` verifies schema and migrations agree. CI applies them with `wrangler d1 migrations apply --remote` before deploying code.
 
 ---
 
@@ -163,7 +162,7 @@ All computed in SQL, never row by row in JS:
 - **Year:** the same per day for a whole year, in one small response (365 rows at most)
 - **On this day:** entries with the same month and day in earlier years
 - **Random old page:** one random entry older than 30 days, within the current filter
-- **Search:** FTS5 `MATCH` with `snippet()` highlights, paginated
+- **Search:** `body LIKE '%…%'` over the user's live entries (the `entries_user_date` index narrows it to one user), newest first, paginated; snippets and highlights cut in JS. Not FTS5: D1 can't export a database that holds a virtual table, so FTS5 would break backups. A few thousand entries are a few MB of text, well inside one query
 
 Date grids, day keys and "on this day" rules live in `packages/shared` so web, mobile and API agree.
 
@@ -203,9 +202,9 @@ Same paths as Kharcha: `/auth/start`, `/auth/totp`, `/auth/backup-code`, `/auth/
 | GET | `/calendar/years` | Years that have entries |
 | GET | `/entries/on-this-day` | Same date in earlier years |
 | GET | `/entries/random?olderThan=30d&kind=&mood=` | One random older entry |
-| GET | `/search?q=` | FTS5 search with highlighted snippets, paginated |
+| GET | `/search?q=` | Plain-text search with highlighted snippets, paginated |
 | GET / PATCH | `/settings` | Look and timezone |
-| GET | `/export` | Every entry as Markdown, one file per day, zipped |
+| GET | `/export` | Every live entry as JSON + the timezone; the device builds the zip |
 
 - All inputs and outputs validated with shared Zod schemas; structured error format.
 
@@ -214,13 +213,17 @@ Same paths as Kharcha: `/auth/start`, `/auth/totp`, `/auth/backup-code`, `/auth/
 ## 11. Web app
 
 - React Router v8 **SPA mode** → static build served by the Worker.
-- Routes: `/sign-in`; inside the shell: `/` (write), `/calendar`, `/search`, `/entry/:id`, `/settings`, `/settings/security`.
-- **Write screen:** the draft is saved to `localStorage` on every keystroke; "Put it down" queues the entry locally, clears the page only once it is saved or queued, and retries quietly when offline. Then the feeling card appears.
+- Routes: `/sign-in`; inside the shell: `/` (write), `/calendar`, `/search`, `/entry/:id`, `/security`. The look panel is a popover on every screen, not a route.
+- The calendar keeps its state in the address (`?view=year&m=2026-12&d=2026-12-05&dream=1&mood=3`), so Back from an entry returns to the same view.
+- **Write screen:** the draft is saved to `localStorage` on every keystroke (per account). "Put it down" moves it to a local outbox (`packages/api-client/src/pages.ts`, shared with Android) and only then clears the page. The outbox sends in order with the id made on the device, so a retry never writes twice; it retries when the connection returns, when the tab is shown again, and on a slow backoff. A feeling chosen while a page waits travels with it. A page the server refuses goes back onto the draft. Then the feeling card appears.
+- The account's timezone follows the device (set quietly when the app opens), so "today", On this day and the export match the writer's day.
 - TanStack Query with optimistic edits and Undo; every failed load offers a retry.
-- Base UI for dialogs and menus, Tailwind on the locked tokens, Motion for small animations; reduced motion respected.
+- No component or animation library: the prototype's CSS animations as they were, the native `popover` (Escape and click-outside for free) and inline panels on the Security page instead of dialogs. Reduced motion respected.
+- Look changes apply at once and are saved to the account; the account's look wins when the app opens, so every device matches.
 - Look applied with `data-pal`, `data-theme`, `data-font`, `data-size` on `<html>`, set by a boot script before first paint so there is no flash.
 - **Bundle size budget** (`apps/web/scripts/bundle-size.mjs`, in CI): 250 kB gzip total, 100 kB per chunk.
-- Installable: manifest, icons rendered from `packages/config/icons/app-icon.svg`, service worker for the app shell.
+- Installable: manifest, PNG icons rendered from `packages/config/icons/*.svg` by `pnpm --filter @dinlipi/web icons` (sharp), and a service worker (`public/sw.js`) that keeps the app shell and hashed assets; the API is never cached.
+- Export: `GET /api/export`, then `exportZip` builds the zip in the browser.
 
 ---
 
@@ -228,7 +231,10 @@ Same paths as Kharcha: `/auth/start`, `/auth/totp`, `/auth/backup-code`, `/auth/
 
 - Expo + Expo Router; opens straight to the write screen; the keyboard never covers "Put it down".
 - Bottom navigation (Write, Calendar, Settings) within thumb reach; swipe between months.
-- Drafts in local storage; finished entries queued while offline.
+- The same draft and outbox as the web (`createPages` in `packages/api-client/src/pages.ts`), stored as one small file per key in the app's private storage (`apps/mobile/src/lib/pages.ts`). Sends again when the connection returns (NetInfo) and when the app comes back to the front. The phone remembers whose pages it holds, so after a cold start with no connection the write screen opens before `/auth/me` answers; signing out closes the pages (they stay for the next sign-in).
+- Screens: Write (tab), Calendar (month of faces, filters, On this day, random old page), Settings (look, security, download), plus Entry (always editable, saves as you type) and Search over the tabs. No Year view on the phone.
+- Look: palette, light or dark, writing font, text size in `lib/prefs.tsx`; saved to the account like the web and kept in the secure store so the app opens in the right look. Dream mode tints the screen while writing or reading a dream.
+- Export: the same Markdown zip, built on the phone and handed to the share sheet.
 - App lock, secure token storage and screenshot blocking as in Kharcha.
 - `runtimeVersion: { policy: "fingerprint" }` so over-the-air updates only reach compatible builds.
 - API URL via `EXPO_PUBLIC_API_URL`. Distribution: EAS Build APK from the EAS link.
@@ -253,7 +259,7 @@ Repo hygiene: conventional commits (commitlint via Husky), `CHANGELOG.md` from `
 | Service | Free allowance | Dinlipi usage |
 |---|---|---|
 | Workers requests | 100,000 / day | A few dozen API calls a day |
-| Workers CPU | 10 ms / request | HMAC/AES auth, indexed queries; FTS5 runs inside D1 |
+| Workers CPU | 10 ms / request | HMAC/AES auth, indexed queries; search runs inside D1 |
 | Static assets | Free, unlimited | The whole web app |
 | D1 | Free read/write/storage allowances | Text only; years of entries are a few MB |
 | EAS Build / Update | Monthly free quota | APK only when native code changes |
@@ -276,7 +282,8 @@ Rules that keep it free: no SSR, no polling, aggregation in SQL, no heavy crypto
 | Level | Tooling | Focus |
 |---|---|---|
 | Unit | Vitest | Date helpers, calendar grids, Markdown renderer (including HTML escaping), Zod schemas, CLI helpers |
-| API | Vitest + D1 shim over Node SQLite with the real migrations | Auth and lockouts, user scoping (dev can never read real entries), calendar aggregation, FTS search, idempotent create |
-| Mobile | Vitest (theme equals tokens), typecheck, expo-doctor, manual QA on device | Lock, secure storage, offline queue |
-| Web E2E | Playwright (local) | Write → put down → feeling → calendar → edit → undo |
-| Accessibility | axe in Playwright (local) | Every screen |
+| API | Vitest + D1 shim over Node SQLite with the real migrations (and D1's limit of 100 bound values per query) | Auth and lockouts, user scoping (dev can never read real entries), calendar aggregation, search, idempotent create |
+| Mobile | Vitest (theme equals tokens; the outbox is tested once in `api-client`), typecheck, `expo export`, expo-doctor, manual QA on device | Lock, secure storage, offline queue |
+| Web E2E | Playwright (local: `pnpm --filter @dinlipi/web e2e`), the real Worker on a throwaway D1 with three years of sample pages (`apps/web/e2e/server.ts`) | Write → put down → feeling → calendar → edit → delete → undo; drafts across reloads; offline put-down; keyboard |
+| Accessibility | axe in Playwright (local), light and dark | Every screen, the look panel, sign-in |
+| Performance | The same e2e run with `E2E_DAYS=3000 E2E_COPIES=4` (≈4,000 pages) | Year view and search load in about a second |

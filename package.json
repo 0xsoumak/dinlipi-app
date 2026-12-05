@@ -21,13 +21,19 @@
     "dinlipi:changelog": "tsx scripts/changelog.ts",
     "prepare": "husky",
     "preview": "pnpm --filter @dinlipi/web build && pnpm --filter @dinlipi/api dev",
-    "db:migrate": "pnpm --filter @dinlipi/api db:migrate"
+    "db:migrate": "pnpm --filter @dinlipi/api db:migrate",
+    "dinlipi:seed-dev": "tsx scripts/seed-dev.ts",
+    "dinlipi:create-user": "tsx scripts/create-user.ts",
+    "dinlipi:reset-auth": "tsx scripts/reset-auth.ts",
+    "dinlipi:secrets": "tsx scripts/secrets.ts",
+    "dinlipi:backup": "tsx scripts/backup.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@dinlipi/config": "workspace:*",
     "@types/node": "26.6.6",
+    "eas-cli": "27.11.0",
     "eslint": "10.16.0",
     "husky": "9.1.7",
     "prettier": "3.10.1",

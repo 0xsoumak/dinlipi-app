@@ -63,10 +63,10 @@ These came out of the prototype. Every phase keeps them.
 ## Phase 2 — Data and shared foundations
 
 - [x] Create the D1 database `dinlipi` and bind it as `DB` in `apps/api/wrangler.toml`
-- [ ] Zod schemas in `packages/shared`: entry, feeling (0–4 or null), kind (`thought` / `dream`), settings
-- [ ] Date helpers: local day key in the user's timezone, "on this day", month and year grids
-- [ ] Markdown renderer (the prototype's small one) with tests, including HTML escaping
-- [ ] Drizzle schema and first migration:
+- [x] Zod schemas in `packages/shared`: entry, feeling (0–4 or null), kind (`thought` / `dream`), settings
+- [x] Date helpers: local day key in the user's timezone, "on this day", month and year grids
+- [x] Markdown renderer (the prototype's small one) with tests, including HTML escaping
+- [x] Drizzle schema and first migration:
 
 | Table | Key columns |
 |---|---|
@@ -74,9 +74,9 @@ These came out of the prototype. Every phase keeps them.
 | `settings` | user_id, timezone, palette, mode, font, text_size, auto_lock_seconds (0/30/60/300, default 60, as in Kharcha), updated_at |
 | auth tables | `users`, `devices`, `sessions`, `backup_codes`, `challenges`, `auth_attempts`, as in Kharcha |
 
-- [ ] Indexes: `entries (user_id, local_date) WHERE deleted_at IS NULL`, `entries (user_id, kind, local_date)`, `entries (deleted_at)` for the purge
-- [ ] Full-text search: SQLite FTS5 table on `entries.body`, kept in step by triggers
-- [ ] Dev seed: about two years of realistic sample entries and dreams (the prototype's generator), dev user only
+- [x] Indexes: `entries (user_id, local_date) WHERE deleted_at IS NULL`, `entries (user_id, kind, local_date)`, `entries (deleted_at)` for the purge
+- [x] ~~Full-text search with FTS5~~ dropped. Search: plain `LIKE` over the user's live entries, highlights added in JS. Not FTS5: D1 can't export a database that holds a virtual table, which would break backups. Fast enough for one person's journal; revisit (or use Vectorize) if it ever isn't
+- [x] Dev seed: about two years of realistic sample entries and dreams (the prototype's generator), dev user only
 
 **Done when:** migrations apply to D1 and the dev user has seeded data.
 
@@ -85,33 +85,36 @@ These came out of the prototype. Every phase keeps them.
 Ported from Kharcha as-is (`architecture.md` §9); only names change (the CSRF header `X-Kharcha` becomes the journal's own name).
 
 **Factors and flows**
-- [ ] Email → authenticator code (TOTP, any RFC 6238 app such as Ente Auth) on new or untrusted devices → 6-digit PIN on every sign-in
-- [ ] Trusted device on web: "Welcome back" → PIN only
-- [ ] Trusted device on Android: fingerprint on app open and after the auto-lock time in the background, "Use PIN" as fallback (checked server-side)
-- [ ] Forgot PIN: authenticator code → new PIN
-- [ ] Lost authenticator: one backup code → sign in → re-link a new authenticator
-- [ ] Lost everything: `reset-auth` from the CLI
+- [x] Email → authenticator code (TOTP, any RFC 6238 app such as Ente Auth) on new or untrusted devices → 6-digit PIN on every sign-in
+- [x] Trusted device on web: "Welcome back" → PIN only
+- [x] Trusted device on Android: fingerprint on app open and after the auto-lock time in the background, "Use PIN" as fallback (checked server-side)
+- [x] Forgot PIN: authenticator code → new PIN
+- [x] Lost authenticator: one backup code → sign in → re-link a new authenticator
+- [x] Lost everything: `reset-auth` from the CLI
 
 **Limits**
-- [ ] 5 wrong PINs → device loses trust; 5 wrong authenticator codes in 15 min → 15-minute cooldown; per-IP throttling on all auth endpoints
-- [ ] Responses never reveal whether an email exists
+- [x] 5 wrong PINs → device loses trust; 5 wrong authenticator codes in 15 min → 15-minute cooldown; per-IP throttling on all auth endpoints
+- [x] Responses never reveal whether an email exists
 
 **Secrets and sessions**
-- [ ] PIN as `HMAC-SHA256(PIN_PEPPER, user_id ‖ pin)`; TOTP secret AES-GCM encrypted; device, session and challenge tokens stored only as HMACs; backup codes hashed, single-use
-- [ ] Web: `HttpOnly; Secure; SameSite=Strict` cookies on `/api`, 30 min idle / 12 h absolute, custom header on mutating requests
-- [ ] Android: bearer token in `expo-secure-store`, 30-day session behind the fingerprint/PIN lock
-- [ ] Device trust 180 days, refreshed on use; revoking a device ends its sessions immediately
+- [x] PIN as `HMAC-SHA256(PIN_PEPPER, user_id ‖ pin)`; TOTP secret AES-GCM encrypted; device, session and challenge tokens stored only as HMACs; backup codes hashed, single-use
+- [x] Web: `HttpOnly; Secure; SameSite=Strict` cookies on `/api`, 30 min idle / 12 h absolute, custom header on mutating requests
+- [x] Android: bearer token in `expo-secure-store`, 30-day session behind the fingerprint/PIN lock
+- [x] Device trust 180 days, refreshed on use; revoking a device ends its sessions immediately
 
 **API** (same paths as Kharcha)
-- [ ] `/auth/start`, `/auth/totp`, `/auth/backup-code`, `/auth/pin`, `/auth/pin/reset`, `/auth/logout`, `/auth/me`
-- [ ] `/devices`, `/security/pin`, `/security/backup-codes`, `/security/totp/relink` (+ `/confirm`)
+- [x] `/auth/start`, `/auth/totp`, `/auth/backup-code`, `/auth/pin`, `/auth/pin/reset`, `/auth/logout`, `/auth/me`
+- [x] `/devices`, `/security/pin`, `/security/backup-codes`, `/security/totp/relink` (+ `/confirm`)
 
 **CLI**
-- [ ] `secrets`, `create-user` (PIN, authenticator QR, confirm one code, 8 backup codes), `seed-dev`, `reset-auth`
-- [ ] Single owner: no public sign-up; real user and dev user (with the DEV badge) in one database
+- [x] `secrets` (with `--local` until the first deploy), `create-user` (PIN, authenticator QR, confirm one code, 8 backup codes), `seed-dev`, `reset-auth`
+- [x] Single owner: no public sign-up; real user and dev user (with the DEV badge) in one database
 
 **Tests**
-- [ ] Kharcha's auth and lockout tests ported, plus user scoping (the dev user can never read real entries)
+- [x] Kharcha's auth and lockout tests ported, plus user scoping for devices and settings (entry scoping is tested with the entry routes in Phase 4)
+
+- [x] `/settings` (GET, PATCH) brought forward from Phase 4, since `/auth/me` returns the settings
+- [x] Create the real user (`pnpm dinlipi:create-user`). The dev user isn't used: its sample data was removed from D1 on 2026-12-05; `seed-dev` stays for tests and later use
 
 **Done when:** you can sign in as the real and dev users, on a new device and a trusted one, and every lockout behaves as in Kharcha.
 
@@ -129,58 +132,58 @@ Ported from Kharcha as-is (`architecture.md` §9); only names change (the CSRF h
 | GET | `/calendar/year?year=&kind=&mood=` | Same per day for a whole year, in one small response |
 | GET | `/calendar/years` | Years that have entries |
 | GET | `/entries/on-this-day` | Same date in earlier years |
-| GET | `/entries/random?olderThan=30d&kind=&mood=` | One random older entry |
-| GET | `/search?q=` | FTS5 search with highlighted snippets, paginated |
-| GET / PATCH | `/settings` | Look and timezone |
-| GET | `/export` | Every entry as Markdown files (one per day) in a zip |
+| GET | `/entries/random?kind=&mood=` | One random entry at least 30 days old |
+| GET | `/search?q=` | Plain-text search (`LIKE`), highlighted in JS, paginated |
+| GET / PATCH | `/settings` | Look and timezone (built in Phase 3) |
+| GET | `/export` | Every entry as JSON; the device builds the Markdown zip (one file per day) with `exportZip` from `@dinlipi/shared`, so the Worker stays under its 10 ms CPU limit |
 
-- [ ] All inputs and outputs validated with shared Zod schemas; every query scoped to the user
-- [ ] Calendar aggregation done in SQL, not in JS
-- [ ] Daily maintenance cron: purge entries soft-deleted more than 30 days ago, expired sessions
+- [x] All inputs and outputs validated with shared Zod schemas; every query scoped to the user
+- [x] Calendar aggregation done in SQL, not in JS
+- [x] Daily maintenance cron: purge entries soft-deleted more than 30 days ago, expired sessions
 
 **Done when:** API tests pass on Node SQLite with the real migrations.
 
 ## Phase 5 — Web app
 
-- [ ] React Router SPA, Tailwind v4 on the locked tokens, Base UI, Motion
-- [ ] Write screen: local draft (autosave on every keystroke), sync on "Put it down", retry quietly when offline, never clear the page until the save is confirmed or queued
-- [ ] Feeling card after saving; dream toggle and dream mode
-- [ ] Calendar: month and year views, filters by feeling and dreams, year jump, On this day, random old page
-- [ ] Search view
-- [ ] Read and edit with Markdown, Undo for delete and for emptied entries
-- [ ] Settings panel (look only), plus a separate Security page as in Kharcha: trusted devices (revoke), change PIN, backup codes, re-link authenticator, sign out
-- [ ] Installable: manifest, icons (SVG + PNG 192/512 + Apple touch icon), service worker for the app shell
-- [ ] Sign-in screens ported from Kharcha
+- [x] React Router SPA, Tailwind v4 on the locked tokens (Base UI and Motion turned out unneeded: native popover and the prototype's CSS animations)
+- [x] Write screen: local draft (autosave on every keystroke), sync on "Put it down", retry quietly when offline, never clear the page until the save is confirmed or queued
+- [x] Feeling card after saving; dream toggle and dream mode
+- [x] Calendar: month and year views, filters by feeling and dreams, year jump, On this day, random old page
+- [x] Search view
+- [x] Read and edit with Markdown, Undo for delete and for emptied entries
+- [x] Settings panel (look only), plus a separate Security page as in Kharcha: trusted devices (revoke), change PIN, backup codes, re-link authenticator, sign out
+- [x] Installable: manifest, icons (SVG + PNG 192/512 + Apple touch icon), service worker for the app shell
+- [x] Sign-in screens ported from Kharcha
 
 **Done when:** everything the prototype does works against the real API.
 
 ## Phase 6 — Deploy
 
-- [ ] One Worker serving the web build and `/api/*`, on `workers.dev`
-- [ ] CI/CD: checks → D1 migrations → deploy → smoke test (Kharcha's `ci-cd.yml`)
-- [ ] Security headers and CSP as in Kharcha
-- [ ] `docs/deploy.md` runbook; D1 Time Travel and manual encrypted backups
+- [x] One Worker serving the web build and `/api/*`, on `workers.dev`
+- [x] CI/CD: checks → D1 migrations → deploy → smoke test (Kharcha's `ci-cd.yml`)
+- [x] Security headers and CSP as in Kharcha
+- [x] `docs/deploy.md` runbook; D1 Time Travel and manual encrypted backups
 
 **Done when:** you are writing real entries on the deployed site.
 
 ## Phase 7 — Android app
 
-- [ ] Expo + Expo Router on the same tokens (`theme.ts`, kept equal to `tokens.css` by a test)
-- [ ] Opens straight to the write screen; keyboard never covers "Put it down"
-- [ ] Bottom navigation (Write, Calendar, settings) within thumb reach
-- [ ] Local draft storage; queued saves when offline
-- [ ] Calendar with swipe between months
-- [ ] Sign-in, fingerprint lock with "Use PIN" fallback, auto-lock after time in the background, secure token storage, screenshots and recents blocked, Security settings (all from Kharcha)
-- [ ] EAS Build (APK) and EAS Update, chained after the web deploy
+- [x] Expo + Expo Router on the same tokens (`theme.ts`, kept equal to `tokens.css` by a test)
+- [x] Opens straight to the write screen; keyboard never covers "Put it down"
+- [x] Bottom navigation (Write, Calendar, settings) within thumb reach
+- [x] Local draft storage; queued saves when offline
+- [x] Calendar with swipe between months
+- [x] Sign-in, fingerprint lock with "Use PIN" fallback, auto-lock after time in the background, secure token storage, screenshots and recents blocked, Security settings (all from Kharcha)
+- [x] EAS Build (APK) and EAS Update, chained after the web deploy
 
-**Done when:** the APK is installed on your phone and is the app you reach for.
+**Done when:** the APK is installed on your phone and is the app you reach for. *(Built and bundling; the first APK needs `eas init` and the project id in `app.config.ts`, see docs/deploy.md.)*
 
 ## Phase 8 — Hardening
 
-- [ ] Accessibility pass with axe on every screen; keyboard use throughout
-- [ ] Bundle size budget, empty states, error and retry states
-- [ ] Playwright tests: write → put down → feeling → calendar → edit → undo
-- [ ] Performance check with a few thousand entries (Year view, search)
+- [x] Accessibility pass with axe on every screen (light and dark); keyboard use throughout
+- [x] Bundle size budget, empty states, error and retry states (the web opens the last account's pages when offline)
+- [x] Playwright tests: write → put down → feeling → calendar → edit → undo
+- [x] Performance check with a few thousand entries (Year view, search): ≈4,000 pages, about a second. Found and fixed On this day going over D1's 100 bound values
 
 ---
 

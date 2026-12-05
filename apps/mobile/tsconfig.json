@@ -7,7 +7,8 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "allowJs": false,
-    "types": ["node"]
+    // workers-types: the API source is type-checked through @dinlipi/api-client.
+    "types": ["@cloudflare/workers-types", "node"]
   },
   "include": ["src", "app.config.ts"]
 }

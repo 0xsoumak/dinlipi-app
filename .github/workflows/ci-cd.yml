@@ -1,12 +1,20 @@
 name: CI/CD
 
-# Pull requests and pushes to main: run the checks.
-# Phase 6 adds the web + API deploy job, Phase 7 the Android one (as in Kharcha).
+# Pull requests: run the checks.
+# Push to main: run the checks → deploy the web app and API → deploy the Android app.
+# The Android app only deploys when apps/mobile, packages or the lockfile changed, so an
+# over-the-air update never reaches phones before the API it talks to is live.
+# Run it by hand (Actions → CI/CD → Run workflow) to force a fresh APK build.
 on:
   pull_request:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      force_build:
+        description: Build a new Android APK even if the native layer hasn't changed
+        type: boolean
+        default: true
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -17,9 +25,13 @@ jobs:
     name: Lint, typecheck, test and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      mobile_changed: ${{ steps.changes.outputs.mobile }}
     steps:
       - name: Check out the code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # full history, to see which files this push changed
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
@@ -45,8 +57,155 @@ jobs:
       - name: Run unit tests
         run: pnpm test
 
-      - name: Build
-        run: pnpm build
+      - name: Build the web app
+        run: pnpm --filter @dinlipi/web build
 
       - name: Check the web bundle size budget
         run: pnpm --filter @dinlipi/web size
+
+      - name: Did the Android app change?
+        id: changes
+        if: github.event_name != 'pull_request'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # A manual run, a new branch or a force push has no usable "before" commit: deploy.
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "mobile=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BEFORE" "$GITHUB_SHA" -- apps/mobile packages pnpm-lock.yaml; then
+            echo "mobile=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "mobile=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy-web:
+    name: Deploy web app and API
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the web app
+        run: pnpm --filter @dinlipi/web build
+
+      - name: Record a database restore point
+        # D1 Time Travel can restore to this time if the migration goes wrong (docs/deploy.md).
+        run: |
+          echo "Restore point (before migrations): \`$(date -u +%Y-%m-%dT%H:%M:%SZ)\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Apply database migrations
+        working-directory: apps/api
+        run: pnpm exec wrangler d1 migrations apply dinlipi --remote
+
+      - name: Deploy to Cloudflare Workers
+        working-directory: apps/api
+        run: pnpm exec wrangler deploy
+
+      - name: Smoke test the live site
+        run: |
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors https://dinlipi.soumak.workers.dev/api/health
+          curl -fsS -o /dev/null https://dinlipi.soumak.workers.dev/
+
+  deploy-android:
+    name: Deploy Android app
+    needs: [check, deploy-web]
+    if: needs.check.outputs.mobile_changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Is EAS set up?
+        # Skips (green) until `eas init` and the EXPO_TOKEN secret are done: see docs/deploy.md.
+        id: eas
+        run: |
+          if [ -n "$EXPO_TOKEN" ] && grep -Eq 'EAS_PROJECT_ID: string = "[0-9a-f-]{36}"' app.config.ts; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Android deploy skipped: EAS isn't set up yet (docs/deploy.md)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Set up pnpm
+        if: steps.eas.outputs.ready == 'true'
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node.js
+        if: steps.eas.outputs.ready == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        if: steps.eas.outputs.ready == 'true'
+        working-directory: .
+        run: pnpm install --frozen-lockfile
+
+      - name: Check the Expo setup (expo-doctor)
+        if: steps.eas.outputs.ready == 'true'
+        # A flaky registry call shouldn't block a deploy; real problems still fail.
+        env:
+          EXPO_DOCTOR_WARN_ON_NETWORK_ERRORS: "1"
+        run: pnpm run doctor:expo
+
+      - name: Put eas-cli on the PATH
+        if: steps.eas.outputs.ready == 'true'
+        # eas-cli is a root dev dependency (pinned by the lockfile; expo-doctor rejects it in apps/mobile).
+        run: echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
+
+      - name: Did the native layer change?
+        if: steps.eas.outputs.ready == 'true'
+        id: fp
+        env:
+          FORCE_BUILD: ${{ inputs.force_build }}
+        run: |
+          hash=$(npx expo-updates fingerprint:generate --platform android | jq -r .hash)
+          builds=$(eas build:list --platform android --build-profile preview --status finished \
+            --runtime-version "$hash" --limit 1 --json --non-interactive)
+          if [ "$FORCE_BUILD" = "true" ] || [ "$(echo "$builds" | jq length)" = "0" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Fingerprint \`$hash\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build a new APK (native layer changed)
+        if: steps.fp.outputs.build == 'true'
+        run: |
+          url=$(eas build --platform android --profile preview --non-interactive --wait --json \
+            | jq -r '.[0].artifacts.buildUrl')
+          echo "New APK: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish an over-the-air update (JS-only change)
+        if: steps.fp.outputs.build == 'false'
+        env:
+          EXPO_PUBLIC_API_URL: https://dinlipi.soumak.workers.dev
+        run: |
+          eas update --channel production --platform android --non-interactive \
+            --message "$(git log -1 --pretty=%s)"
+          echo "Over-the-air update published to \`production\`" >> "$GITHUB_STEP_SUMMARY"

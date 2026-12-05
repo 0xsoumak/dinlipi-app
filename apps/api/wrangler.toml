@@ -21,6 +21,6 @@ database_id = "2f240633-10ae-4c30-b18a-794343f35ccb"
 migrations_dir = "../../packages/db/migrations"
 remote = true
 
-# Phase 4 adds the daily maintenance cron (03:00 IST):
-# [triggers]
-# crons = ["30 21 * * *"]
+# Daily maintenance (src/maintenance.ts) at 03:00 IST.
+[triggers]
+crons = ["30 21 * * *"]
