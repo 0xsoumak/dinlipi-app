@@ -9,19 +9,27 @@
     "size": "node scripts/bundle-size.mjs",
     "preview": "vite preview --outDir build/client",
     "typecheck": "react-router typegen && tsc -p tsconfig.json",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "icons": "node scripts/icons.mjs"
   },
   "dependencies": {
+    "@dinlipi/api-client": "workspace:*",
     "@dinlipi/shared": "workspace:*",
     "@fontsource-variable/figtree": "5.3.0",
+    "@fontsource-variable/fraunces": "5.3.0",
     "@fontsource-variable/literata": "5.3.0",
+    "@fontsource-variable/lora": "5.3.0",
+    "@fontsource-variable/shantell-sans": "5.3.0",
     "@react-router/node": "8.5.3",
+    "@tanstack/react-query": "5.108.4",
     "isbot": "^5.1.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-router": "8.5.3"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261116.1",
+    "@dinlipi/api": "workspace:*",
     "@dinlipi/config": "workspace:*",
     "@react-router/dev": "8.5.3",
     "@tailwindcss/vite": "4.3.5",
@@ -29,6 +37,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "eslint": "10.16.0",
+    "sharp": "0.35.5",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3",
     "vite": "8.3.8"

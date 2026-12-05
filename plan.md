@@ -145,15 +145,15 @@ Ported from Kharcha as-is (`architecture.md` §9); only names change (the CSRF h
 
 ## Phase 5 — Web app
 
-- [ ] React Router SPA, Tailwind v4 on the locked tokens, Base UI, Motion
-- [ ] Write screen: local draft (autosave on every keystroke), sync on "Put it down", retry quietly when offline, never clear the page until the save is confirmed or queued
-- [ ] Feeling card after saving; dream toggle and dream mode
-- [ ] Calendar: month and year views, filters by feeling and dreams, year jump, On this day, random old page
-- [ ] Search view
-- [ ] Read and edit with Markdown, Undo for delete and for emptied entries
-- [ ] Settings panel (look only), plus a separate Security page as in Kharcha: trusted devices (revoke), change PIN, backup codes, re-link authenticator, sign out
-- [ ] Installable: manifest, icons (SVG + PNG 192/512 + Apple touch icon), service worker for the app shell
-- [ ] Sign-in screens ported from Kharcha
+- [x] React Router SPA, Tailwind v4 on the locked tokens (Base UI and Motion turned out unneeded: native popover and the prototype's CSS animations)
+- [x] Write screen: local draft (autosave on every keystroke), sync on "Put it down", retry quietly when offline, never clear the page until the save is confirmed or queued
+- [x] Feeling card after saving; dream toggle and dream mode
+- [x] Calendar: month and year views, filters by feeling and dreams, year jump, On this day, random old page
+- [x] Search view
+- [x] Read and edit with Markdown, Undo for delete and for emptied entries
+- [x] Settings panel (look only), plus a separate Security page as in Kharcha: trusted devices (revoke), change PIN, backup codes, re-link authenticator, sign out
+- [x] Installable: manifest, icons (SVG + PNG 192/512 + Apple touch icon), service worker for the app shell
+- [x] Sign-in screens ported from Kharcha
 
 **Done when:** everything the prototype does works against the real API.
 

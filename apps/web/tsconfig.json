@@ -2,7 +2,8 @@
   "extends": "@dinlipi/config/tsconfig/react.json",
   "include": ["app", ".react-router/types/**/*", "vite.config.ts", "react-router.config.ts"],
   "compilerOptions": {
-    "types": ["vite/client", "node"],
+    // workers-types: the API source is type-checked through @dinlipi/api-client.
+    "types": ["vite/client", "@cloudflare/workers-types", "node"],
     "rootDirs": [".", "./.react-router/types"]
   }
 }

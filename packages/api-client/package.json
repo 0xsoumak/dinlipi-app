@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./react": "./src/react.ts"
   },
   "scripts": {
     "lint": "eslint .",
@@ -18,9 +19,16 @@
     "@cloudflare/workers-types": "5.20261116.1",
     "@dinlipi/api": "workspace:*",
     "@dinlipi/config": "workspace:*",
+    "@tanstack/react-query": "5.108.4",
     "@types/node": "26.6.6",
+    "@types/react": "19.3.3",
     "eslint": "10.16.0",
+    "react": "19.3.0",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.108.4",
+    "react": "^19.3.0"
   }
 }

@@ -58,7 +58,7 @@ The prototype they were locked from, which shows every behaviour, is in git hist
 | API client | Hono RPC client (`hc`): end-to-end types, no codegen |
 | Data fetching | TanStack Query (web and mobile) |
 | Web | React 19 + React Router v8 in **SPA mode** (no SSR), Vite |
-| Web UI | Base UI + Tailwind CSS v4 + Motion; fonts self-hosted with Fontsource |
+| Web UI | Tailwind CSS v4 on the locked tokens, plain CSS animations, the native `popover` for the look panel; fonts self-hosted with Fontsource |
 | Mobile | Expo SDK 58 (React Native) + Expo Router |
 | Mobile UI | `StyleSheet` on the same tokens as web (`theme.ts`, kept equal to `tokens.css` by a test) + Reanimated |
 | Mobile security | `expo-local-authentication` (fingerprint), `expo-secure-store` (tokens), `expo-screen-capture` (hide content in recents, block screenshots) |
@@ -213,13 +213,17 @@ Same paths as Kharcha: `/auth/start`, `/auth/totp`, `/auth/backup-code`, `/auth/
 ## 11. Web app
 
 - React Router v8 **SPA mode** → static build served by the Worker.
-- Routes: `/sign-in`; inside the shell: `/` (write), `/calendar`, `/search`, `/entry/:id`, `/settings`, `/settings/security`.
-- **Write screen:** the draft is saved to `localStorage` on every keystroke; "Put it down" queues the entry locally, clears the page only once it is saved or queued, and retries quietly when offline. Then the feeling card appears.
+- Routes: `/sign-in`; inside the shell: `/` (write), `/calendar`, `/search`, `/entry/:id`, `/security`. The look panel is a popover on every screen, not a route.
+- The calendar keeps its state in the address (`?view=year&m=2026-12&d=2026-12-05&dream=1&mood=3`), so Back from an entry returns to the same view.
+- **Write screen:** the draft is saved to `localStorage` on every keystroke (per account). "Put it down" moves it to a local outbox (`apps/web/app/lib/pages.ts`) and only then clears the page. The outbox sends in order with the id made on the device, so a retry never writes twice; it retries when the connection returns, when the tab is shown again, and on a slow backoff. A feeling chosen while a page waits travels with it. A page the server refuses goes back onto the draft. Then the feeling card appears.
+- The account's timezone follows the device (set quietly when the app opens), so "today", On this day and the export match the writer's day.
 - TanStack Query with optimistic edits and Undo; every failed load offers a retry.
-- Base UI for dialogs and menus, Tailwind on the locked tokens, Motion for small animations; reduced motion respected.
+- No component or animation library: the prototype's CSS animations as they were, the native `popover` (Escape and click-outside for free) and inline panels on the Security page instead of dialogs. Reduced motion respected.
+- Look changes apply at once and are saved to the account; the account's look wins when the app opens, so every device matches.
 - Look applied with `data-pal`, `data-theme`, `data-font`, `data-size` on `<html>`, set by a boot script before first paint so there is no flash.
 - **Bundle size budget** (`apps/web/scripts/bundle-size.mjs`, in CI): 250 kB gzip total, 100 kB per chunk.
-- Installable: manifest, icons rendered from `packages/config/icons/app-icon.svg`, service worker for the app shell.
+- Installable: manifest, PNG icons rendered from `packages/config/icons/*.svg` by `pnpm --filter @dinlipi/web icons` (sharp), and a service worker (`public/sw.js`) that keeps the app shell and hashed assets; the API is never cached.
+- Export: `GET /api/export`, then `exportZip` builds the zip in the browser.
 
 ---
 
