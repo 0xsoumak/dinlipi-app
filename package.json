@@ -21,7 +21,8 @@
     "dinlipi:changelog": "tsx scripts/changelog.ts",
     "prepare": "husky",
     "preview": "pnpm --filter @dinlipi/web build && pnpm --filter @dinlipi/api dev",
-    "db:migrate": "pnpm --filter @dinlipi/api db:migrate"
+    "db:migrate": "pnpm --filter @dinlipi/api db:migrate",
+    "dinlipi:seed-dev": "tsx scripts/seed-dev.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

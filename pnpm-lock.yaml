@@ -452,6 +452,9 @@ importers:
       typescript:
         specifier: 5.9.3
         version: 5.9.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15))
 
   packages/shared:
     dependencies:
@@ -474,9 +477,18 @@ importers:
 
   scripts:
     devDependencies:
+      '@cloudflare/workers-types':
+        specifier: 5.20261116.1
+        version: 5.20261116.1
       '@dinlipi/config':
         specifier: workspace:*
         version: link:../packages/config
+      '@dinlipi/db':
+        specifier: workspace:*
+        version: link:../packages/db
+      '@dinlipi/shared':
+        specifier: workspace:*
+        version: link:../packages/shared
       '@types/node':
         specifier: 26.6.6
         version: 26.6.6

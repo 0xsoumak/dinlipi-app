@@ -63,10 +63,10 @@ These came out of the prototype. Every phase keeps them.
 ## Phase 2 — Data and shared foundations
 
 - [x] Create the D1 database `dinlipi` and bind it as `DB` in `apps/api/wrangler.toml`
-- [ ] Zod schemas in `packages/shared`: entry, feeling (0–4 or null), kind (`thought` / `dream`), settings
-- [ ] Date helpers: local day key in the user's timezone, "on this day", month and year grids
-- [ ] Markdown renderer (the prototype's small one) with tests, including HTML escaping
-- [ ] Drizzle schema and first migration:
+- [x] Zod schemas in `packages/shared`: entry, feeling (0–4 or null), kind (`thought` / `dream`), settings
+- [x] Date helpers: local day key in the user's timezone, "on this day", month and year grids
+- [x] Markdown renderer (the prototype's small one) with tests, including HTML escaping
+- [x] Drizzle schema and first migration:
 
 | Table | Key columns |
 |---|---|
@@ -74,9 +74,9 @@ These came out of the prototype. Every phase keeps them.
 | `settings` | user_id, timezone, palette, mode, font, text_size, auto_lock_seconds (0/30/60/300, default 60, as in Kharcha), updated_at |
 | auth tables | `users`, `devices`, `sessions`, `backup_codes`, `challenges`, `auth_attempts`, as in Kharcha |
 
-- [ ] Indexes: `entries (user_id, local_date) WHERE deleted_at IS NULL`, `entries (user_id, kind, local_date)`, `entries (deleted_at)` for the purge
-- [ ] Full-text search: SQLite FTS5 table on `entries.body`, kept in step by triggers
-- [ ] Dev seed: about two years of realistic sample entries and dreams (the prototype's generator), dev user only
+- [x] Indexes: `entries (user_id, local_date) WHERE deleted_at IS NULL`, `entries (user_id, kind, local_date)`, `entries (deleted_at)` for the purge
+- [x] ~~Full-text search with FTS5~~ dropped. Search: plain `LIKE` over the user's live entries, highlights added in JS. Not FTS5: D1 can't export a database that holds a virtual table, which would break backups. Fast enough for one person's journal; revisit (or use Vectorize) if it ever isn't
+- [x] Dev seed: about two years of realistic sample entries and dreams (the prototype's generator), dev user only
 
 **Done when:** migrations apply to D1 and the dev user has seeded data.
 
@@ -130,7 +130,7 @@ Ported from Kharcha as-is (`architecture.md` §9); only names change (the CSRF h
 | GET | `/calendar/years` | Years that have entries |
 | GET | `/entries/on-this-day` | Same date in earlier years |
 | GET | `/entries/random?olderThan=30d&kind=&mood=` | One random older entry |
-| GET | `/search?q=` | FTS5 search with highlighted snippets, paginated |
+| GET | `/search?q=` | Plain-text search (`LIKE`), highlighted in JS, paginated |
 | GET / PATCH | `/settings` | Look and timezone |
 | GET | `/export` | Every entry as Markdown files (one per day) in a zip |
 

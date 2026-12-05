@@ -53,7 +53,7 @@ The prototype they were locked from, which shows every behaviour, is in git hist
 | Monorepo | pnpm workspaces + Turborepo, Node ≥ 24 |
 | Language | TypeScript everywhere |
 | API | Hono on Cloudflare Workers |
-| Database | Cloudflare D1 + Drizzle ORM; SQLite FTS5 for search |
+| Database | Cloudflare D1 + Drizzle ORM |
 | Validation | Zod 4 schemas shared by API, web and mobile (`packages/shared`) |
 | API client | Hono RPC client (`hc`): end-to-end types, no codegen |
 | Data fetching | TanStack Query (web and mobile) |
@@ -133,7 +133,6 @@ Timestamps are UTC ISO strings. `local_date` is the day the entry belongs to in 
 | Table | Key columns |
 |---|---|
 | `entries` | id (client-generated, so a retried save never duplicates), user_id, body (Markdown text), kind (`thought` / `dream`), mood (0–4 or null), local_date, written_at, created_at, updated_at, deleted_at |
-| `entries_fts` | FTS5 table over `body`, kept in step with `entries` by triggers |
 | `settings` | user_id, timezone, palette (paper/stone/dusk/cocoa), mode (auto/light/dark), font (literata/fraunces/lora/shantell/figtree), text_size (s/m/l), auto_lock_seconds (0/30/60/300, default 60), updated_at |
 
 ### Identity and security (as Kharcha)
@@ -152,7 +151,7 @@ Timestamps are UTC ISO strings. `local_date` is the day the entry belongs to in 
 - Auth indexes as Kharcha
 
 ### Migrations
-Drizzle generates SQL into `packages/db/migrations` (FTS5 table and triggers hand-written in a custom migration); `pnpm db:check` verifies schema and migrations agree. CI applies them with `wrangler d1 migrations apply --remote` before deploying code.
+Drizzle generates SQL into `packages/db/migrations`; `pnpm db:check` verifies schema and migrations agree. CI applies them with `wrangler d1 migrations apply --remote` before deploying code.
 
 ---
 
@@ -163,7 +162,7 @@ All computed in SQL, never row by row in JS:
 - **Year:** the same per day for a whole year, in one small response (365 rows at most)
 - **On this day:** entries with the same month and day in earlier years
 - **Random old page:** one random entry older than 30 days, within the current filter
-- **Search:** FTS5 `MATCH` with `snippet()` highlights, paginated
+- **Search:** `body LIKE '%…%'` over the user's live entries (the `entries_user_date` index narrows it to one user), newest first, paginated; snippets and highlights cut in JS. Not FTS5: D1 can't export a database that holds a virtual table, so FTS5 would break backups. A few thousand entries are a few MB of text, well inside one query
 
 Date grids, day keys and "on this day" rules live in `packages/shared` so web, mobile and API agree.
 
@@ -203,7 +202,7 @@ Same paths as Kharcha: `/auth/start`, `/auth/totp`, `/auth/backup-code`, `/auth/
 | GET | `/calendar/years` | Years that have entries |
 | GET | `/entries/on-this-day` | Same date in earlier years |
 | GET | `/entries/random?olderThan=30d&kind=&mood=` | One random older entry |
-| GET | `/search?q=` | FTS5 search with highlighted snippets, paginated |
+| GET | `/search?q=` | Plain-text search with highlighted snippets, paginated |
 | GET / PATCH | `/settings` | Look and timezone |
 | GET | `/export` | Every entry as Markdown, one file per day, zipped |
 
@@ -253,7 +252,7 @@ Repo hygiene: conventional commits (commitlint via Husky), `CHANGELOG.md` from `
 | Service | Free allowance | Dinlipi usage |
 |---|---|---|
 | Workers requests | 100,000 / day | A few dozen API calls a day |
-| Workers CPU | 10 ms / request | HMAC/AES auth, indexed queries; FTS5 runs inside D1 |
+| Workers CPU | 10 ms / request | HMAC/AES auth, indexed queries; search runs inside D1 |
 | Static assets | Free, unlimited | The whole web app |
 | D1 | Free read/write/storage allowances | Text only; years of entries are a few MB |
 | EAS Build / Update | Monthly free quota | APK only when native code changes |
@@ -276,7 +275,7 @@ Rules that keep it free: no SSR, no polling, aggregation in SQL, no heavy crypto
 | Level | Tooling | Focus |
 |---|---|---|
 | Unit | Vitest | Date helpers, calendar grids, Markdown renderer (including HTML escaping), Zod schemas, CLI helpers |
-| API | Vitest + D1 shim over Node SQLite with the real migrations | Auth and lockouts, user scoping (dev can never read real entries), calendar aggregation, FTS search, idempotent create |
+| API | Vitest + D1 shim over Node SQLite with the real migrations | Auth and lockouts, user scoping (dev can never read real entries), calendar aggregation, search, idempotent create |
 | Mobile | Vitest (theme equals tokens), typecheck, expo-doctor, manual QA on device | Lock, secure storage, offline queue |
 | Web E2E | Playwright (local) | Write → put down → feeling → calendar → edit → undo |
 | Accessibility | axe in Playwright (local) | Every screen |
