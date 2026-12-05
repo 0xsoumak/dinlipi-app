@@ -22,7 +22,10 @@
     "prepare": "husky",
     "preview": "pnpm --filter @dinlipi/web build && pnpm --filter @dinlipi/api dev",
     "db:migrate": "pnpm --filter @dinlipi/api db:migrate",
-    "dinlipi:seed-dev": "tsx scripts/seed-dev.ts"
+    "dinlipi:seed-dev": "tsx scripts/seed-dev.ts",
+    "dinlipi:create-user": "tsx scripts/create-user.ts",
+    "dinlipi:reset-auth": "tsx scripts/reset-auth.ts",
+    "dinlipi:secrets": "tsx scripts/secrets.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

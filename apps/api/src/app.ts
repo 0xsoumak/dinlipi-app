@@ -1,15 +1,36 @@
 import { Hono } from "hono";
+import { errorResponse, notFound, onError } from "./errors";
+import { csrf, requestContext } from "./middleware";
+import { authRoutes } from "./routes/auth";
+import { deviceRoutes } from "./routes/devices";
+import { securityRoutes } from "./routes/security";
+import { settingsRoutes } from "./routes/settings";
 import type { AppEnv } from "./types";
 
-export function createApp() {
-  const app = new Hono<AppEnv>().basePath("/api");
-  app.notFound((c) => c.json({ error: { code: "not_found", message: "No such endpoint" } }, 404));
+export interface AppOptions {
+  /** Clock in ms. Tests pass a fake one to step through expiries and cooldowns. */
+  now?: () => number;
+}
 
-  // Liveness and a D1 round trip, used by the deploy smoke test.
-  return app.get("/health", async (c) => {
-    await c.env.DB.prepare("SELECT 1").first();
-    return c.json({ ok: true as const });
-  });
+export function createApp({ now = Date.now }: AppOptions = {}) {
+  const app = new Hono<AppEnv>().basePath("/api");
+  app.use(requestContext(now));
+  app.use(csrf);
+  app.onError(onError);
+  app.notFound((c) => errorResponse(c, notFound()));
+
+  return (
+    app
+      // Liveness and a D1 round trip, used by the deploy smoke test.
+      .get("/health", async (c) => {
+        await c.env.DB.prepare("SELECT 1").first();
+        return c.json({ ok: true as const });
+      })
+      .route("/auth", authRoutes)
+      .route("/devices", deviceRoutes)
+      .route("/security", securityRoutes)
+      .route("/settings", settingsRoutes)
+  );
 }
 
 /** For the Hono RPC client in `packages/api-client`. */

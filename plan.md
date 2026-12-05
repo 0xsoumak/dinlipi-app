@@ -85,33 +85,36 @@ These came out of the prototype. Every phase keeps them.
 Ported from Kharcha as-is (`architecture.md` §9); only names change (the CSRF header `X-Kharcha` becomes the journal's own name).
 
 **Factors and flows**
-- [ ] Email → authenticator code (TOTP, any RFC 6238 app such as Ente Auth) on new or untrusted devices → 6-digit PIN on every sign-in
-- [ ] Trusted device on web: "Welcome back" → PIN only
-- [ ] Trusted device on Android: fingerprint on app open and after the auto-lock time in the background, "Use PIN" as fallback (checked server-side)
-- [ ] Forgot PIN: authenticator code → new PIN
-- [ ] Lost authenticator: one backup code → sign in → re-link a new authenticator
-- [ ] Lost everything: `reset-auth` from the CLI
+- [x] Email → authenticator code (TOTP, any RFC 6238 app such as Ente Auth) on new or untrusted devices → 6-digit PIN on every sign-in
+- [x] Trusted device on web: "Welcome back" → PIN only
+- [~] Trusted device on Android: fingerprint on app open and after the auto-lock time in the background, "Use PIN" as fallback (checked server-side). Server side done; the lock screen comes in Phase 7
+- [x] Forgot PIN: authenticator code → new PIN
+- [x] Lost authenticator: one backup code → sign in → re-link a new authenticator
+- [x] Lost everything: `reset-auth` from the CLI
 
 **Limits**
-- [ ] 5 wrong PINs → device loses trust; 5 wrong authenticator codes in 15 min → 15-minute cooldown; per-IP throttling on all auth endpoints
-- [ ] Responses never reveal whether an email exists
+- [x] 5 wrong PINs → device loses trust; 5 wrong authenticator codes in 15 min → 15-minute cooldown; per-IP throttling on all auth endpoints
+- [x] Responses never reveal whether an email exists
 
 **Secrets and sessions**
-- [ ] PIN as `HMAC-SHA256(PIN_PEPPER, user_id ‖ pin)`; TOTP secret AES-GCM encrypted; device, session and challenge tokens stored only as HMACs; backup codes hashed, single-use
-- [ ] Web: `HttpOnly; Secure; SameSite=Strict` cookies on `/api`, 30 min idle / 12 h absolute, custom header on mutating requests
-- [ ] Android: bearer token in `expo-secure-store`, 30-day session behind the fingerprint/PIN lock
-- [ ] Device trust 180 days, refreshed on use; revoking a device ends its sessions immediately
+- [x] PIN as `HMAC-SHA256(PIN_PEPPER, user_id ‖ pin)`; TOTP secret AES-GCM encrypted; device, session and challenge tokens stored only as HMACs; backup codes hashed, single-use
+- [x] Web: `HttpOnly; Secure; SameSite=Strict` cookies on `/api`, 30 min idle / 12 h absolute, custom header on mutating requests
+- [~] Android: bearer token in `expo-secure-store`, 30-day session behind the fingerprint/PIN lock. Server side done; storage comes in Phase 7
+- [x] Device trust 180 days, refreshed on use; revoking a device ends its sessions immediately
 
 **API** (same paths as Kharcha)
-- [ ] `/auth/start`, `/auth/totp`, `/auth/backup-code`, `/auth/pin`, `/auth/pin/reset`, `/auth/logout`, `/auth/me`
-- [ ] `/devices`, `/security/pin`, `/security/backup-codes`, `/security/totp/relink` (+ `/confirm`)
+- [x] `/auth/start`, `/auth/totp`, `/auth/backup-code`, `/auth/pin`, `/auth/pin/reset`, `/auth/logout`, `/auth/me`
+- [x] `/devices`, `/security/pin`, `/security/backup-codes`, `/security/totp/relink` (+ `/confirm`)
 
 **CLI**
-- [ ] `secrets`, `create-user` (PIN, authenticator QR, confirm one code, 8 backup codes), `seed-dev`, `reset-auth`
-- [ ] Single owner: no public sign-up; real user and dev user (with the DEV badge) in one database
+- [x] `secrets` (with `--local` until the first deploy), `create-user` (PIN, authenticator QR, confirm one code, 8 backup codes), `seed-dev`, `reset-auth`
+- [x] Single owner: no public sign-up; real user and dev user (with the DEV badge) in one database
 
 **Tests**
-- [ ] Kharcha's auth and lockout tests ported, plus user scoping (the dev user can never read real entries)
+- [x] Kharcha's auth and lockout tests ported, plus user scoping for devices and settings (entry scoping is tested with the entry routes in Phase 4)
+
+- [x] `/settings` (GET, PATCH) brought forward from Phase 4, since `/auth/me` returns the settings
+- [ ] Create your real user and give the dev user credentials (`pnpm dinlipi:create-user`, interactive)
 
 **Done when:** you can sign in as the real and dev users, on a new device and a trusted one, and every lockout behaves as in Kharcha.
 
@@ -131,7 +134,7 @@ Ported from Kharcha as-is (`architecture.md` §9); only names change (the CSRF h
 | GET | `/entries/on-this-day` | Same date in earlier years |
 | GET | `/entries/random?olderThan=30d&kind=&mood=` | One random older entry |
 | GET | `/search?q=` | Plain-text search (`LIKE`), highlighted in JS, paginated |
-| GET / PATCH | `/settings` | Look and timezone |
+| GET / PATCH | `/settings` | Look and timezone (built in Phase 3) |
 | GET | `/export` | Every entry as Markdown files (one per day) in a zip |
 
 - [ ] All inputs and outputs validated with shared Zod schemas; every query scoped to the user
