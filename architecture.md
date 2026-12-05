@@ -215,7 +215,7 @@ Same paths as Kharcha: `/auth/start`, `/auth/totp`, `/auth/backup-code`, `/auth/
 - React Router v8 **SPA mode** → static build served by the Worker.
 - Routes: `/sign-in`; inside the shell: `/` (write), `/calendar`, `/search`, `/entry/:id`, `/security`. The look panel is a popover on every screen, not a route.
 - The calendar keeps its state in the address (`?view=year&m=2026-12&d=2026-12-05&dream=1&mood=3`), so Back from an entry returns to the same view.
-- **Write screen:** the draft is saved to `localStorage` on every keystroke (per account). "Put it down" moves it to a local outbox (`apps/web/app/lib/pages.ts`) and only then clears the page. The outbox sends in order with the id made on the device, so a retry never writes twice; it retries when the connection returns, when the tab is shown again, and on a slow backoff. A feeling chosen while a page waits travels with it. A page the server refuses goes back onto the draft. Then the feeling card appears.
+- **Write screen:** the draft is saved to `localStorage` on every keystroke (per account). "Put it down" moves it to a local outbox (`packages/api-client/src/pages.ts`, shared with Android) and only then clears the page. The outbox sends in order with the id made on the device, so a retry never writes twice; it retries when the connection returns, when the tab is shown again, and on a slow backoff. A feeling chosen while a page waits travels with it. A page the server refuses goes back onto the draft. Then the feeling card appears.
 - The account's timezone follows the device (set quietly when the app opens), so "today", On this day and the export match the writer's day.
 - TanStack Query with optimistic edits and Undo; every failed load offers a retry.
 - No component or animation library: the prototype's CSS animations as they were, the native `popover` (Escape and click-outside for free) and inline panels on the Security page instead of dialogs. Reduced motion respected.
@@ -231,7 +231,10 @@ Same paths as Kharcha: `/auth/start`, `/auth/totp`, `/auth/backup-code`, `/auth/
 
 - Expo + Expo Router; opens straight to the write screen; the keyboard never covers "Put it down".
 - Bottom navigation (Write, Calendar, Settings) within thumb reach; swipe between months.
-- Drafts in local storage; finished entries queued while offline.
+- The same draft and outbox as the web (`createPages` in `packages/api-client/src/pages.ts`), stored as one small file per key in the app's private storage (`apps/mobile/src/lib/pages.ts`). Sends again when the connection returns (NetInfo) and when the app comes back to the front. The phone remembers whose pages it holds, so after a cold start with no connection the write screen opens before `/auth/me` answers; signing out closes the pages (they stay for the next sign-in).
+- Screens: Write (tab), Calendar (month of faces, filters, On this day, random old page), Settings (look, security, download), plus Entry (always editable, saves as you type) and Search over the tabs. No Year view on the phone.
+- Look: palette, light or dark, writing font, text size in `lib/prefs.tsx`; saved to the account like the web and kept in the secure store so the app opens in the right look. Dream mode tints the screen while writing or reading a dream.
+- Export: the same Markdown zip, built on the phone and handed to the share sheet.
 - App lock, secure token storage and screenshot blocking as in Kharcha.
 - `runtimeVersion: { policy: "fingerprint" }` so over-the-air updates only reach compatible builds.
 - API URL via `EXPO_PUBLIC_API_URL`. Distribution: EAS Build APK from the EAS link.

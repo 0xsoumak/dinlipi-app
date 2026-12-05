@@ -56,6 +56,7 @@ One-time setup:
 
 1. Sign in to Expo and create the project: `cd apps/mobile && npx eas-cli login && npx eas-cli init`.
    Paste the printed project ID into `EAS_PROJECT_ID` in `apps/mobile/app.config.ts` and commit.
+   Until then the app runs with `expo start` but can't be built or updated.
 2. Create an access token (expo.dev → Account settings → Access tokens) and add it as the
    repository secret `EXPO_TOKEN`.
 3. The first run builds the APK (no build has this fingerprint yet). Install it from the link,

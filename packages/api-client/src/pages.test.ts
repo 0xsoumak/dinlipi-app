@@ -1,34 +1,20 @@
 // The outbox never loses a page: it waits through failures, keeps a feeling
 // chosen meanwhile, and puts a page the server refuses back on the draft.
-import { ApiClientError } from "@dinlipi/api-client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiClientError } from "./client";
+import { createPages } from "./pages";
 
 const store = new Map<string, string>();
-vi.stubGlobal("window", {
-  localStorage: {
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => void store.set(k, v),
-    removeItem: (k: string) => void store.delete(k),
-  },
-  addEventListener: () => {},
-});
-vi.stubGlobal("document", { addEventListener: () => {}, visibilityState: "visible" });
-
 const create = vi.fn();
 const update = vi.fn();
-vi.mock("./api", () => ({
-  api: {
-    entries: {
-      create: (...a: unknown[]) => create(...a),
-      update: (...a: unknown[]) => update(...a),
-    },
+const pages = createPages({
+  api: { entries: { create, update } } as never,
+  timeZone: () => "Asia/Kolkata",
+  storage: {
+    get: (k) => store.get(k) ?? null,
+    set: (k, v) => (v === null ? store.delete(k) : store.set(k, v), true),
   },
-  queryClient: { invalidateQueries: () => Promise.resolve() },
-  deviceTimeZone: () => "Asia/Kolkata",
-  isSessionEnded: (e: unknown) => e instanceof ApiClientError && e.status === 401,
-}));
-
-const pages = await import("./pages");
+});
 const outbox = (uid: string) => JSON.parse(store.get(`dinlipi:outbox:${uid}`) ?? "[]") as unknown[];
 const saved = (body: object) => ({ mood: null, ...body });
 let n = 0;
@@ -37,7 +23,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   create.mockReset();
   update.mockReset();
-  pages.startPages(`usr_test${++n}aaaaaaaa`);
+  pages.start(`usr_test${++n}aaaaaaaa`);
 });
 const uid = () => `usr_test${n}aaaaaaaa`;
 
@@ -45,8 +31,26 @@ describe("drafts", () => {
   it("are kept per account", () => {
     pages.saveDraft({ body: "mine", kind: "dream" });
     expect(pages.loadDraft()).toEqual({ body: "mine", kind: "dream" });
-    pages.startPages("usr_someoneelse1");
+    pages.start("usr_someoneelse1");
     expect(pages.loadDraft()).toEqual({ body: "", kind: "thought" });
+  });
+
+  it("close on sign-out and stay on the device for the next sign-in", async () => {
+    create.mockRejectedValue(new TypeError("offline"));
+    pages.saveDraft({ body: "half a thought", kind: "thought" });
+    await pages.putDown({ body: "waiting", kind: "thought" });
+    pages.saveDraft({ body: "half a thought", kind: "thought" });
+
+    pages.stop();
+    expect(pages.currentUser()).toBeNull();
+    expect(pages.pendingCount()).toBe(0);
+    expect(pages.loadDraft().body).toBe("");
+    expect(await pages.putDown({ body: "nobody", kind: "thought" })).toBeNull();
+
+    pages.start(uid());
+    expect(pages.currentUser()).toBe(uid());
+    expect(pages.loadDraft().body).toBe("half a thought");
+    expect(pages.pendingCount()).toBe(1);
   });
 });
 
@@ -77,7 +81,7 @@ describe("putting a page down", () => {
     create.mockRejectedValueOnce(new TypeError("offline"));
     const page = (await pages.putDown({ body: "x", kind: "dream" }))!;
     await vi.waitFor(() => expect(create).toHaveBeenCalledTimes(1));
-    await pages.setPageMood(page.id, 3);
+    await pages.setMood(page.id, 3);
 
     create.mockImplementation(async (p: object) => saved(p));
     await pages.flush();

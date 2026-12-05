@@ -139,30 +139,47 @@ jobs:
       - name: Check out the code
         uses: actions/checkout@v7
 
+      - name: Is EAS set up?
+        # Skips (green) until `eas init` and the EXPO_TOKEN secret are done: see docs/deploy.md.
+        id: eas
+        run: |
+          if [ -n "$EXPO_TOKEN" ] && grep -Eq 'EAS_PROJECT_ID: string = "[0-9a-f-]{36}"' app.config.ts; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Android deploy skipped: EAS isn't set up yet (docs/deploy.md)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Set up pnpm
+        if: steps.eas.outputs.ready == 'true'
         uses: pnpm/action-setup@v6
 
       - name: Set up Node.js
+        if: steps.eas.outputs.ready == 'true'
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
 
       - name: Install dependencies
+        if: steps.eas.outputs.ready == 'true'
         working-directory: .
         run: pnpm install --frozen-lockfile
 
       - name: Check the Expo setup (expo-doctor)
+        if: steps.eas.outputs.ready == 'true'
         # A flaky registry call shouldn't block a deploy; real problems still fail.
         env:
           EXPO_DOCTOR_WARN_ON_NETWORK_ERRORS: "1"
         run: pnpm run doctor:expo
 
       - name: Put eas-cli on the PATH
+        if: steps.eas.outputs.ready == 'true'
         # eas-cli is a root dev dependency (pinned by the lockfile; expo-doctor rejects it in apps/mobile).
         run: echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Did the native layer change?
+        if: steps.eas.outputs.ready == 'true'
         id: fp
         env:
           FORCE_BUILD: ${{ inputs.force_build }}

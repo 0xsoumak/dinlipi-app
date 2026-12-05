@@ -87,7 +87,7 @@ Ported from Kharcha as-is (`architecture.md` §9); only names change (the CSRF h
 **Factors and flows**
 - [x] Email → authenticator code (TOTP, any RFC 6238 app such as Ente Auth) on new or untrusted devices → 6-digit PIN on every sign-in
 - [x] Trusted device on web: "Welcome back" → PIN only
-- [~] Trusted device on Android: fingerprint on app open and after the auto-lock time in the background, "Use PIN" as fallback (checked server-side). Server side done; the lock screen comes in Phase 7
+- [x] Trusted device on Android: fingerprint on app open and after the auto-lock time in the background, "Use PIN" as fallback (checked server-side)
 - [x] Forgot PIN: authenticator code → new PIN
 - [x] Lost authenticator: one backup code → sign in → re-link a new authenticator
 - [x] Lost everything: `reset-auth` from the CLI
@@ -99,7 +99,7 @@ Ported from Kharcha as-is (`architecture.md` §9); only names change (the CSRF h
 **Secrets and sessions**
 - [x] PIN as `HMAC-SHA256(PIN_PEPPER, user_id ‖ pin)`; TOTP secret AES-GCM encrypted; device, session and challenge tokens stored only as HMACs; backup codes hashed, single-use
 - [x] Web: `HttpOnly; Secure; SameSite=Strict` cookies on `/api`, 30 min idle / 12 h absolute, custom header on mutating requests
-- [~] Android: bearer token in `expo-secure-store`, 30-day session behind the fingerprint/PIN lock. Server side done; storage comes in Phase 7
+- [x] Android: bearer token in `expo-secure-store`, 30-day session behind the fingerprint/PIN lock
 - [x] Device trust 180 days, refreshed on use; revoking a device ends its sessions immediately
 
 **API** (same paths as Kharcha)
@@ -168,15 +168,15 @@ Ported from Kharcha as-is (`architecture.md` §9); only names change (the CSRF h
 
 ## Phase 7 — Android app
 
-- [ ] Expo + Expo Router on the same tokens (`theme.ts`, kept equal to `tokens.css` by a test)
-- [ ] Opens straight to the write screen; keyboard never covers "Put it down"
-- [ ] Bottom navigation (Write, Calendar, settings) within thumb reach
-- [ ] Local draft storage; queued saves when offline
-- [ ] Calendar with swipe between months
-- [ ] Sign-in, fingerprint lock with "Use PIN" fallback, auto-lock after time in the background, secure token storage, screenshots and recents blocked, Security settings (all from Kharcha)
-- [ ] EAS Build (APK) and EAS Update, chained after the web deploy
+- [x] Expo + Expo Router on the same tokens (`theme.ts`, kept equal to `tokens.css` by a test)
+- [x] Opens straight to the write screen; keyboard never covers "Put it down"
+- [x] Bottom navigation (Write, Calendar, settings) within thumb reach
+- [x] Local draft storage; queued saves when offline
+- [x] Calendar with swipe between months
+- [x] Sign-in, fingerprint lock with "Use PIN" fallback, auto-lock after time in the background, secure token storage, screenshots and recents blocked, Security settings (all from Kharcha)
+- [x] EAS Build (APK) and EAS Update, chained after the web deploy
 
-**Done when:** the APK is installed on your phone and is the app you reach for.
+**Done when:** the APK is installed on your phone and is the app you reach for. *(Built and bundling; the first APK needs `eas init` and the project id in `app.config.ts`, see docs/deploy.md.)*
 
 ## Phase 8 — Hardening
 
