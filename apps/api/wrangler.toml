@@ -12,15 +12,15 @@ directory = "../web/build/client"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
 
-# Phase 2 adds the one D1 database (`wrangler d1 create dinlipi`, then paste
-# its id here), and Phase 4 the daily maintenance cron:
-#
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "dinlipi"
-# database_id = "…"
-# migrations_dir = "../../packages/db/migrations"
-# remote = true
-#
+# The one database. `pnpm dev` talks to it too (remote = true): there is no local
+# copy, so local sign-in uses the real users. Migrations: pnpm db:migrate.
+[[d1_databases]]
+binding = "DB"
+database_name = "dinlipi"
+database_id = "2f240633-10ae-4c30-b18a-794343f35ccb"
+migrations_dir = "../../packages/db/migrations"
+remote = true
+
+# Phase 4 adds the daily maintenance cron (03:00 IST):
 # [triggers]
 # crons = ["30 21 * * *"]

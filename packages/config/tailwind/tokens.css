@@ -1,7 +1,7 @@
 /*
  * Dinlipi design tokens (Tailwind v4), shared by web and mobile (Android mirrors
  * them in apps/mobile/src/lib/theme.ts, kept equal by a test). Locked from
- * prototype/index.html.
+ * the prototype (git show 1f36564:prototype/index.html).
  *
  * Set on <html>:
  *   data-pal    paper (default) | stone | dusk | cocoa

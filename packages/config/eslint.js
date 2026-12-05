@@ -19,7 +19,6 @@ export const ignores = {
     "**/.e2e/**",
     "**/playwright-report/**",
     "**/test-results/**",
-    "**/prototype/**",
   ],
 };
 

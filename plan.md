@@ -2,7 +2,7 @@
 
 A quiet, private place to put thoughts down. One web app, one Android app, one Cloudflare backend.
 Dinlipi (দিনলিপি) means "diary", literally "writing of the day". Built on the Kharcha architecture (`architecture.md`), trimmed for a journal.
-The look and behaviour are settled in the prototype: `prototype/index.html`.
+The look and behaviour were settled in a single-file prototype, removed after Phase 0; read it with `git show 1f36564:prototype/index.html`.
 
 Progress: `[x]` done, `[ ]` to do, `[~]` in progress.
 
@@ -39,7 +39,7 @@ These came out of the prototype. Every phase keeps them.
 
 ## Phase 0 — Lock the design
 
-- [x] Web prototype with all features above (`prototype/`)
+- [x] Web prototype with all features above (in commit `1f36564`, then removed)
 - [ ] Use it for a few days on laptop and phone; note friction
 - [x] Choose the final default palette, font and text size: Paper · Literata · Medium (19px)
 - [x] Choose the app's name: **Dinlipi** (দিনলিপি, "diary"): `@dinlipi/*`, `pnpm dinlipi:*`
@@ -62,6 +62,7 @@ These came out of the prototype. Every phase keeps them.
 
 ## Phase 2 — Data and shared foundations
 
+- [x] Create the D1 database `dinlipi` and bind it as `DB` in `apps/api/wrangler.toml`
 - [ ] Zod schemas in `packages/shared`: entry, feeling (0–4 or null), kind (`thought` / `dream`), settings
 - [ ] Date helpers: local day key in the user's timezone, "on this day", month and year grids
 - [ ] Markdown renderer (the prototype's small one) with tests, including HTML escaping

@@ -2,8 +2,4 @@
 // lints itself with its own eslint.config.js.
 import { base, node } from "@dinlipi/config/eslint";
 
-export default [
-  { ignores: ["apps/**", "packages/**", "scripts/**", "prototype/**"] },
-  ...base,
-  ...node,
-];
+export default [{ ignores: ["apps/**", "packages/**", "scripts/**"] }, ...base, ...node];

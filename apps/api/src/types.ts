@@ -1,5 +1,7 @@
-/** Worker bindings. Phase 2 adds DB (D1); Phase 3 the auth secrets. */
-export type Env = Record<string, never>;
+/** Worker bindings. Phase 3 adds the auth secrets. */
+export interface Env {
+  DB: D1Database;
+}
 
 export interface AppEnv {
   Bindings: Env;

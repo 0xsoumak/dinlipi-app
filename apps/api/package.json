@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "dev": "node -e \"require('fs').mkdirSync('../web/build/client',{recursive:true})\" && wrangler dev",
-    "dev:lan": "node -e \"require('fs').mkdirSync('../web/build/client',{recursive:true})\" && wrangler dev --ip 0.0.0.0"
+    "dev:lan": "node -e \"require('fs').mkdirSync('../web/build/client',{recursive:true})\" && wrangler dev --ip 0.0.0.0",
+    "db:migrate": "wrangler d1 migrations apply dinlipi --remote"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261116.1",

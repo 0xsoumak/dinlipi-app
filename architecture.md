@@ -3,8 +3,9 @@
 Dinlipi (দিনলিপি, "diary") is a quiet, private journal. One web app, one Android app, one Cloudflare backend.
 It reuses the Kharcha architecture, trimmed for a journal.
 This document covers architecture only. The look is locked in `packages/config/tailwind/tokens.css`
-(mirrored for Android in `apps/mobile/src/lib/theme.ts`) and the drawings in `packages/config/icons/`;
-`prototype/index.html` shows every behaviour. Build progress is tracked in `plan.md`.
+(mirrored for Android in `apps/mobile/src/lib/theme.ts`) and the drawings in `packages/config/icons/`.
+The prototype they were locked from, which shows every behaviour, is in git history
+(`git show 1f36564:prototype/index.html`). Build progress is tracked in `plan.md`.
 
 ---
 
@@ -87,7 +88,6 @@ dinlipi/
 │  ├─ db/             Drizzle schema, migrations, migration check, dev seed
 │  └─ config/         tsconfig, eslint, prettier, design tokens (tokens.css), icons (SVG)
 ├─ scripts/           CLI: secrets, create user, reset auth, seed dev, changelog
-├─ prototype/         The single-file prototype the design was locked from
 ├─ .github/workflows/ ci-cd.yml
 ├─ plan.md            Build plan and progress
 ├─ turbo.json

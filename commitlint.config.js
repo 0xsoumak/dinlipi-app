@@ -4,19 +4,7 @@ export default {
     "scope-enum": [
       1,
       "always",
-      [
-        "api",
-        "web",
-        "mobile",
-        "shared",
-        "api-client",
-        "db",
-        "config",
-        "scripts",
-        "prototype",
-        "ci",
-        "deps",
-      ],
+      ["api", "web", "mobile", "shared", "api-client", "db", "config", "scripts", "ci", "deps"],
     ],
   },
 };
