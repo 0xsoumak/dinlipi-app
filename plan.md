@@ -114,7 +114,7 @@ Ported from Kharcha as-is (`architecture.md` §9); only names change (the CSRF h
 - [x] Kharcha's auth and lockout tests ported, plus user scoping for devices and settings (entry scoping is tested with the entry routes in Phase 4)
 
 - [x] `/settings` (GET, PATCH) brought forward from Phase 4, since `/auth/me` returns the settings
-- [ ] Create your real user and give the dev user credentials (`pnpm dinlipi:create-user`, interactive)
+- [x] Create the real user (`pnpm dinlipi:create-user`). The dev user isn't used: its sample data was removed from D1 on 2026-12-05; `seed-dev` stays for tests and later use
 
 **Done when:** you can sign in as the real and dev users, on a new device and a trusted one, and every lockout behaves as in Kharcha.
 
@@ -132,14 +132,14 @@ Ported from Kharcha as-is (`architecture.md` §9); only names change (the CSRF h
 | GET | `/calendar/year?year=&kind=&mood=` | Same per day for a whole year, in one small response |
 | GET | `/calendar/years` | Years that have entries |
 | GET | `/entries/on-this-day` | Same date in earlier years |
-| GET | `/entries/random?olderThan=30d&kind=&mood=` | One random older entry |
+| GET | `/entries/random?kind=&mood=` | One random entry at least 30 days old |
 | GET | `/search?q=` | Plain-text search (`LIKE`), highlighted in JS, paginated |
 | GET / PATCH | `/settings` | Look and timezone (built in Phase 3) |
-| GET | `/export` | Every entry as Markdown files (one per day) in a zip |
+| GET | `/export` | Every entry as JSON; the device builds the Markdown zip (one file per day) with `exportZip` from `@dinlipi/shared`, so the Worker stays under its 10 ms CPU limit |
 
-- [ ] All inputs and outputs validated with shared Zod schemas; every query scoped to the user
-- [ ] Calendar aggregation done in SQL, not in JS
-- [ ] Daily maintenance cron: purge entries soft-deleted more than 30 days ago, expired sessions
+- [x] All inputs and outputs validated with shared Zod schemas; every query scoped to the user
+- [x] Calendar aggregation done in SQL, not in JS
+- [x] Daily maintenance cron: purge entries soft-deleted more than 30 days ago, expired sessions
 
 **Done when:** API tests pass on Node SQLite with the real migrations.
 

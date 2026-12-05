@@ -97,7 +97,8 @@ export function setup() {
         else jar.set(name!, value);
       }
       const isJson = res.headers.get("Content-Type")?.includes("application/json");
-      const text = isJson ? "" : await res.text();
+      const bytes = isJson ? new Uint8Array() : new Uint8Array(await res.arrayBuffer());
+      const text = isJson ? "" : new TextDecoder().decode(bytes);
       const json = (isJson ? await res.json() : {}) as Record<string, unknown> & {
         error?: {
           code: string;
@@ -110,7 +111,7 @@ export function setup() {
       };
       if (json.tokens) Object.assign(tokens, json.tokens);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- tests poke at any response shape
-      return { status: res.status, json: json as any, text, headers: res.headers };
+      return { status: res.status, json: json as any, text, bytes, headers: res.headers };
     }
 
     /** Full new-device sign-in: email → code → PIN. */

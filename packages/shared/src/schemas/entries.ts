@@ -71,11 +71,14 @@ export const entryFilterSchema = z.object({
   mood: z.coerce.number().pipe(z.literal(FEELING_VALUES)).optional(),
 });
 
-/** GET /entries. */
-export const entryListQuerySchema = entryFilterSchema.extend({
-  from: localDateSchema,
-  to: localDateSchema,
-});
+/** GET /entries: at most about a year at a time, so a response stays small. */
+export const entryListQuerySchema = entryFilterSchema
+  .extend({ from: localDateSchema, to: localDateSchema })
+  .refine((q) => q.from <= q.to, { error: "The start must be before the end.", path: ["to"] })
+  .refine((q) => diffDays(q.from, q.to) <= 366, {
+    error: "Ask for a year or less at a time.",
+    path: ["to"],
+  });
 
 /** GET /calendar/month. */
 export const calendarMonthQuerySchema = entryFilterSchema.extend({ month: localMonthSchema });
@@ -94,3 +97,43 @@ export const calendarDaySchema = z.object({
   hasDream: z.boolean(),
 });
 export type CalendarDay = z.infer<typeof calendarDaySchema>;
+
+/** GET /entries/random. */
+export const randomQuerySchema = entryFilterSchema;
+
+/** GET /search. */
+export const searchQuerySchema = z.object({
+  q: z
+    .string()
+    .trim()
+    .min(1, { error: "Type something to search for." })
+    .max(LIMITS.search, { error: "That search is too long." }),
+  /** Opaque, from the previous page's `next`. */
+  cursor: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(LIMITS.pageSizeMax).default(LIMITS.pageSizeDefault),
+});
+
+/** One search hit: the entry without its full body, and a snippet with highlights. */
+export const searchHitSchema = entrySchema.omit({ body: true }).extend({
+  /** Plain text (Markdown marks removed) around the first match, "…" where cut. */
+  snippet: z.string(),
+  /** [start, end) character ranges of `snippet` that match the query. */
+  highlights: z.array(z.tuple([z.int().nonnegative(), z.int().nonnegative()])),
+});
+export type SearchHit = z.infer<typeof searchHitSchema>;
+
+export const searchPageSchema = z.object({
+  hits: z.array(searchHitSchema),
+  /** Cursor for the next page, or null at the end. */
+  next: z.string().nullable(),
+});
+export type SearchPage = z.infer<typeof searchPageSchema>;
+
+/** GET /export: everything needed to build the Markdown zip on the device. */
+export const exportDataSchema = z.object({
+  /** Times in the files are written in this timezone. */
+  timezone: z.string(),
+  /** Every live entry, oldest first. */
+  entries: z.array(entrySchema),
+});
+export type ExportData = z.infer<typeof exportDataSchema>;

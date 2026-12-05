@@ -17,6 +17,8 @@ export interface AuthContext {
   platform: DevicePlatform;
 }
 
+export type AppVariables = AppEnv["Variables"];
+
 export interface AppEnv {
   Bindings: Env;
   Variables: {

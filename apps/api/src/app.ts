@@ -2,7 +2,11 @@ import { Hono } from "hono";
 import { errorResponse, notFound, onError } from "./errors";
 import { csrf, requestContext } from "./middleware";
 import { authRoutes } from "./routes/auth";
+import { calendarRoutes } from "./routes/calendar";
 import { deviceRoutes } from "./routes/devices";
+import { entryRoutes } from "./routes/entries";
+import { exportRoutes } from "./routes/export";
+import { searchRoutes } from "./routes/search";
 import { securityRoutes } from "./routes/security";
 import { settingsRoutes } from "./routes/settings";
 import type { AppEnv } from "./types";
@@ -30,6 +34,10 @@ export function createApp({ now = Date.now }: AppOptions = {}) {
       .route("/devices", deviceRoutes)
       .route("/security", securityRoutes)
       .route("/settings", settingsRoutes)
+      .route("/entries", entryRoutes)
+      .route("/calendar", calendarRoutes)
+      .route("/search", searchRoutes)
+      .route("/export", exportRoutes)
   );
 }
 

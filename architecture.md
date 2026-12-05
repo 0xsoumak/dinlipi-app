@@ -34,7 +34,7 @@ The prototype they were locked from, which shows every behaviour, is in git hist
 - On this day, random old page, plain-text search with highlights
 - Read and edit in place, light Markdown (lists, links, bold, italic, quotes)
 - Look settings: 4 palettes × light/dark, 5 writing fonts, 3 sizes, synced between devices
-- Export: every entry as Markdown, one file per day, in a zip
+- Export: every entry as Markdown, one file per day, in a zip built on the device (a server-side zip of a big journal would pass the Worker's 10 ms CPU limit)
 - Auth exactly as Kharcha: email → authenticator code (new devices) → PIN; fingerprint unlock on Android
 - Two users in one database: real (`prod`) and dummy-data (`dev`)
 
@@ -204,7 +204,7 @@ Same paths as Kharcha: `/auth/start`, `/auth/totp`, `/auth/backup-code`, `/auth/
 | GET | `/entries/random?olderThan=30d&kind=&mood=` | One random older entry |
 | GET | `/search?q=` | Plain-text search with highlighted snippets, paginated |
 | GET / PATCH | `/settings` | Look and timezone |
-| GET | `/export` | Every entry as Markdown, one file per day, zipped |
+| GET | `/export` | Every live entry as JSON + the timezone; the device builds the zip |
 
 - All inputs and outputs validated with shared Zod schemas; structured error format.
 
