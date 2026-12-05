@@ -180,10 +180,10 @@ Ported from Kharcha as-is (`architecture.md` §9); only names change (the CSRF h
 
 ## Phase 8 — Hardening
 
-- [ ] Accessibility pass with axe on every screen; keyboard use throughout
-- [ ] Bundle size budget, empty states, error and retry states
-- [ ] Playwright tests: write → put down → feeling → calendar → edit → undo
-- [ ] Performance check with a few thousand entries (Year view, search)
+- [x] Accessibility pass with axe on every screen (light and dark); keyboard use throughout
+- [x] Bundle size budget, empty states, error and retry states (the web opens the last account's pages when offline)
+- [x] Playwright tests: write → put down → feeling → calendar → edit → undo
+- [x] Performance check with a few thousand entries (Year view, search): ≈4,000 pages, about a second. Found and fixed On this day going over D1's 100 bound values
 
 ---
 

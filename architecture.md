@@ -282,7 +282,8 @@ Rules that keep it free: no SSR, no polling, aggregation in SQL, no heavy crypto
 | Level | Tooling | Focus |
 |---|---|---|
 | Unit | Vitest | Date helpers, calendar grids, Markdown renderer (including HTML escaping), Zod schemas, CLI helpers |
-| API | Vitest + D1 shim over Node SQLite with the real migrations | Auth and lockouts, user scoping (dev can never read real entries), calendar aggregation, search, idempotent create |
-| Mobile | Vitest (theme equals tokens), typecheck, expo-doctor, manual QA on device | Lock, secure storage, offline queue |
-| Web E2E | Playwright (local) | Write → put down → feeling → calendar → edit → undo |
-| Accessibility | axe in Playwright (local) | Every screen |
+| API | Vitest + D1 shim over Node SQLite with the real migrations (and D1's limit of 100 bound values per query) | Auth and lockouts, user scoping (dev can never read real entries), calendar aggregation, search, idempotent create |
+| Mobile | Vitest (theme equals tokens; the outbox is tested once in `api-client`), typecheck, `expo export`, expo-doctor, manual QA on device | Lock, secure storage, offline queue |
+| Web E2E | Playwright (local: `pnpm --filter @dinlipi/web e2e`), the real Worker on a throwaway D1 with three years of sample pages (`apps/web/e2e/server.ts`) | Write → put down → feeling → calendar → edit → delete → undo; drafts across reloads; offline put-down; keyboard |
+| Accessibility | axe in Playwright (local), light and dark | Every screen, the look panel, sign-in |
+| Performance | The same e2e run with `E2E_DAYS=3000 E2E_COPIES=4` (≈4,000 pages) | Year view and search load in about a second |

@@ -1,6 +1,13 @@
 {
   "extends": "@dinlipi/config/tsconfig/react.json",
-  "include": ["app", ".react-router/types/**/*", "vite.config.ts", "react-router.config.ts"],
+  "include": [
+    "app",
+    "e2e",
+    ".react-router/types/**/*",
+    "vite.config.ts",
+    "react-router.config.ts",
+    "playwright.config.ts"
+  ],
   "compilerOptions": {
     // workers-types: the API source is type-checked through @dinlipi/api-client.
     "types": ["vite/client", "@cloudflare/workers-types", "node"],

@@ -16,7 +16,7 @@ import {
   handleError,
   isSessionEnded,
 } from "../lib/api";
-import { flush } from "../lib/pages";
+import { flush, forgetPagesUser } from "../lib/pages";
 import { forgetEmail } from "../lib/session";
 
 export function meta() {
@@ -502,6 +502,7 @@ function SignOut() {
       // Signed out here either way; the session also expires on its own.
     }
     endSession({ notify: false });
+    forgetPagesUser();
     navigate("/sign-in", { replace: true });
   }
 

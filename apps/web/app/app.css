@@ -735,7 +735,11 @@
     font: 500 15px var(--font-page);
   }
   .mini.now .mn {
-    color: var(--d-accent);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--d-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
   }
   .mg {
     display: grid;
@@ -889,6 +893,10 @@
   }
   .otd .entry {
     background: color-mix(in srgb, var(--d-accent) 12%, var(--d-surface));
+  }
+  /* Muted is too faint on the tint: "A year ago" reads in ink. */
+  .otd .meta {
+    color: var(--d-ink);
   }
   .empty,
   .soft {

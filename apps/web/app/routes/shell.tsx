@@ -1,3 +1,4 @@
+import { ApiClientError } from "@dinlipi/api-client";
 import { useMe, useUpdateSettings } from "@dinlipi/api-client/react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, redirect, useLocation, useNavigate } from "react-router";
@@ -5,13 +6,20 @@ import { LookPanel } from "../components/LookPanel";
 import { Icon } from "../components/Icon";
 import { deviceTimeZone, onSessionEnded } from "../lib/api";
 import { useLook } from "../lib/look";
-import { startPages } from "../lib/pages";
+import { forgetPagesUser, resumePages, startPages } from "../lib/pages";
 import { wake } from "../lib/quiet";
 import { currentUser } from "../lib/session";
 
 /** Every journal screen needs a session; otherwise go to sign-in. */
 export async function clientLoader() {
-  const me = await currentUser();
+  let me;
+  try {
+    me = await currentUser();
+  } catch (err) {
+    // Offline (or the server is away): open the last account's pages anyway.
+    if (!(err instanceof ApiClientError) && resumePages()) return null;
+    throw err;
+  }
   if (!me) throw redirect("/sign-in");
   startPages(me.id);
   return null;
@@ -90,12 +98,13 @@ function useSessionWatch() {
   const navigate = useNavigate();
   useEffect(
     () =>
-      onSessionEnded(() =>
+      onSessionEnded(() => {
+        forgetPagesUser();
         navigate("/sign-in", {
           replace: true,
           state: { notice: "You were signed out. Your unsaved writing is still on this device." },
-        }),
-      ),
+        });
+      }),
     [navigate],
   );
 }
