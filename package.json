@@ -25,7 +25,8 @@
     "dinlipi:seed-dev": "tsx scripts/seed-dev.ts",
     "dinlipi:create-user": "tsx scripts/create-user.ts",
     "dinlipi:reset-auth": "tsx scripts/reset-auth.ts",
-    "dinlipi:secrets": "tsx scripts/secrets.ts"
+    "dinlipi:secrets": "tsx scripts/secrets.ts",
+    "dinlipi:backup": "tsx scripts/backup.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

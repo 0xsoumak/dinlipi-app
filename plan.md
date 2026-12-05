@@ -159,10 +159,10 @@ Ported from Kharcha as-is (`architecture.md` §9); only names change (the CSRF h
 
 ## Phase 6 — Deploy
 
-- [ ] One Worker serving the web build and `/api/*`, on `workers.dev`
-- [ ] CI/CD: checks → D1 migrations → deploy → smoke test (Kharcha's `ci-cd.yml`)
-- [ ] Security headers and CSP as in Kharcha
-- [ ] `docs/deploy.md` runbook; D1 Time Travel and manual encrypted backups
+- [x] One Worker serving the web build and `/api/*`, on `workers.dev`
+- [x] CI/CD: checks → D1 migrations → deploy → smoke test (Kharcha's `ci-cd.yml`)
+- [x] Security headers and CSP as in Kharcha
+- [x] `docs/deploy.md` runbook; D1 Time Travel and manual encrypted backups
 
 **Done when:** you are writing real entries on the deployed site.
 
