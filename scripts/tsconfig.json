@@ -1,0 +1,8 @@
+{
+  "extends": "@dinlipi/config/tsconfig/node.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["node_modules"]
+}

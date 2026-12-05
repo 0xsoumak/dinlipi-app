@@ -1,0 +1,7 @@
+<!-- Feeling 0: Heavy. In the app, fill is var(--d-m0) and stroke var(--d-face). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="rgba(40,34,30,0.78)" stroke-width="1.5" stroke-linecap="round">
+  <circle cx="12" cy="12" r="11.5" fill="#a3a9cc" stroke="none"/>
+  <path d="M6.3 8.1L9.8 7M17.7 8.1L14.2 7" fill="none"/>
+  <circle cx="8.5" cy="10.2" r="1.25" fill="rgba(40,34,30,0.78)" stroke="none"/><circle cx="15.5" cy="10.2" r="1.25" fill="rgba(40,34,30,0.78)" stroke="none"/>
+  <path d="M8 16.9Q12 13.9 16 16.9" fill="none"/>
+</svg>

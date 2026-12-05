@@ -1,0 +1,204 @@
+# Dinlipi — Build plan
+
+A quiet, private place to put thoughts down. One web app, one Android app, one Cloudflare backend.
+Dinlipi (দিনলিপি) means "diary", literally "writing of the day". Built on the Kharcha architecture (`architecture.md`), trimmed for a journal.
+The look and behaviour are settled in the prototype: `prototype/index.html`.
+
+Progress: `[x]` done, `[ ]` to do, `[~]` in progress.
+
+---
+
+## Product rules
+
+These came out of the prototype. Every phase keeps them.
+
+- **Writing takes zero steps.** The app opens on a blank page with the cursor ready. No type, title or feeling to choose first.
+- **Nothing is ever lost.** Drafts save on every keystroke, on the device, before any network call. Deletes can be undone.
+- **No pressure.** No streaks, goals, "x of 31 days", outlined "skipped" days, scores, reminders or notifications.
+- **A journal, not Notion.** No titles, folders, tags, headings, tables or checkboxes. An entry is text, a time, and optionally a feeling and a type.
+- **Defaults over settings.** Settings cover only the look: palette, light/dark, font, text size.
+- **Calm and accessible.** Body text at least 4.5:1 contrast, 44px touch targets, motion off when the device asks for reduced motion.
+
+## Features (from the prototype)
+
+| Feature | Behaviour |
+|---|---|
+| Write | Blank page, gentle rotating prompt, controls fade while typing, "Put it down" (Ctrl+Enter) files the entry and clears the page |
+| Feeling | Asked *after* putting an entry down, on a small card that fades on its own. Five drawn faces: Heavy, Low, Okay, Good, Bright. Optional, editable later |
+| Dreams | Moon toggle by the date (nudged before 11am). Dream mode tints the page at night colours. Dreams marked in the calendar, with a dreams-only filter |
+| Calendar (primary look-back) | Month view of faces; Year view of coloured dots for a bird's-eye view across years; year jump. Mixed days show lowest and highest feeling, never an average |
+| Filters | Tap a face in the legend to show only those days; dreams only; both combine |
+| On this day | Entries from the same date in earlier years, under the current month |
+| Random old page | Opens a random entry older than a month, within the current filter |
+| Search | Plain-text search across everything, with highlights |
+| Read and edit | Entry shows formatted; tap to edit in place; empty entries are removed with Undo |
+| Markdown (light) | Lists (auto-continued on Enter), links, bare URLs, bold, italic, quotes |
+| Look | 4 palettes (Paper, Stone, Dusk, Cocoa) × light/dark, 5 writing fonts (Literata, Fraunces, Lora, Shantell Sans, Figtree), 3 sizes. Interface text is Figtree; the date line uses the writing font |
+
+---
+
+## Phase 0 — Lock the design
+
+- [x] Web prototype with all features above (`prototype/`)
+- [ ] Use it for a few days on laptop and phone; note friction
+- [x] Choose the final default palette, font and text size: Paper · Literata · Medium (19px)
+- [x] Choose the app's name: **Dinlipi** (দিনলিপি, "diary"): `@dinlipi/*`, `pnpm dinlipi:*`
+- [x] Export the look → `packages/config/tailwind/tokens.css` (every palette, dream mode, fonts and sizes; contrast checked)
+- [x] Draw the final faces, moon and app icon as standalone SVGs (`packages/config/icons/`)
+
+**Done when:** tokens and icons are committed and the name is chosen.
+
+## Phase 1 — Scaffold
+
+- [x] Monorepo from the Kharcha template: pnpm workspaces + Turborepo, TypeScript, Node ≥ 24
+- [x] `apps/api`, `apps/web`, `apps/mobile`, `packages/shared`, `packages/db`, `packages/api-client`, `packages/config`
+- [x] Drop what a journal doesn't need: `packages/charts`, d3, budgets, cycles, CSV, "Describe it"
+- [x] ESLint, Prettier, Husky + commitlint, changelog script
+- [x] CI skeleton (format, lint, typecheck, test, build, bundle size)
+- [x] Rewrite `architecture.md` for the journal (replace Kharcha's copy)
+- [ ] First push to GitHub, and see CI pass there
+
+**Done when:** `pnpm build` and CI pass on an empty app.
+
+## Phase 2 — Data and shared foundations
+
+- [ ] Zod schemas in `packages/shared`: entry, feeling (0–4 or null), kind (`thought` / `dream`), settings
+- [ ] Date helpers: local day key in the user's timezone, "on this day", month and year grids
+- [ ] Markdown renderer (the prototype's small one) with tests, including HTML escaping
+- [ ] Drizzle schema and first migration:
+
+| Table | Key columns |
+|---|---|
+| `entries` | id, user_id, body, kind (thought/dream), mood (0–4, null), local_date (YYYY-MM-DD, for the calendar), written_at, created_at, updated_at, deleted_at |
+| `settings` | user_id, timezone, palette, mode, font, text_size, auto_lock_seconds (0/30/60/300, default 60, as in Kharcha), updated_at |
+| auth tables | `users`, `devices`, `sessions`, `backup_codes`, `challenges`, `auth_attempts`, as in Kharcha |
+
+- [ ] Indexes: `entries (user_id, local_date) WHERE deleted_at IS NULL`, `entries (user_id, kind, local_date)`, `entries (deleted_at)` for the purge
+- [ ] Full-text search: SQLite FTS5 table on `entries.body`, kept in step by triggers
+- [ ] Dev seed: about two years of realistic sample entries and dreams (the prototype's generator), dev user only
+
+**Done when:** migrations apply to D1 and the dev user has seeded data.
+
+## Phase 3 — Auth (same as Kharcha)
+
+Ported from Kharcha as-is (`architecture.md` §9); only names change (the CSRF header `X-Kharcha` becomes the journal's own name).
+
+**Factors and flows**
+- [ ] Email → authenticator code (TOTP, any RFC 6238 app such as Ente Auth) on new or untrusted devices → 6-digit PIN on every sign-in
+- [ ] Trusted device on web: "Welcome back" → PIN only
+- [ ] Trusted device on Android: fingerprint on app open and after the auto-lock time in the background, "Use PIN" as fallback (checked server-side)
+- [ ] Forgot PIN: authenticator code → new PIN
+- [ ] Lost authenticator: one backup code → sign in → re-link a new authenticator
+- [ ] Lost everything: `reset-auth` from the CLI
+
+**Limits**
+- [ ] 5 wrong PINs → device loses trust; 5 wrong authenticator codes in 15 min → 15-minute cooldown; per-IP throttling on all auth endpoints
+- [ ] Responses never reveal whether an email exists
+
+**Secrets and sessions**
+- [ ] PIN as `HMAC-SHA256(PIN_PEPPER, user_id ‖ pin)`; TOTP secret AES-GCM encrypted; device, session and challenge tokens stored only as HMACs; backup codes hashed, single-use
+- [ ] Web: `HttpOnly; Secure; SameSite=Strict` cookies on `/api`, 30 min idle / 12 h absolute, custom header on mutating requests
+- [ ] Android: bearer token in `expo-secure-store`, 30-day session behind the fingerprint/PIN lock
+- [ ] Device trust 180 days, refreshed on use; revoking a device ends its sessions immediately
+
+**API** (same paths as Kharcha)
+- [ ] `/auth/start`, `/auth/totp`, `/auth/backup-code`, `/auth/pin`, `/auth/pin/reset`, `/auth/logout`, `/auth/me`
+- [ ] `/devices`, `/security/pin`, `/security/backup-codes`, `/security/totp/relink` (+ `/confirm`)
+
+**CLI**
+- [ ] `secrets`, `create-user` (PIN, authenticator QR, confirm one code, 8 backup codes), `seed-dev`, `reset-auth`
+- [ ] Single owner: no public sign-up; real user and dev user (with the DEV badge) in one database
+
+**Tests**
+- [ ] Kharcha's auth and lockout tests ported, plus user scoping (the dev user can never read real entries)
+
+**Done when:** you can sign in as the real and dev users, on a new device and a trusted one, and every lockout behaves as in Kharcha.
+
+## Phase 4 — API
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/entries?from=&to=&kind=&mood=` | Entries in a date range, filtered |
+| GET | `/entries/:id` | One entry |
+| POST | `/entries` | Create (client sends its own id, so a retried save never duplicates) |
+| PATCH | `/entries/:id` | Edit body, mood or kind |
+| DELETE | `/entries/:id` | Soft delete |
+| POST | `/entries/:id/restore` | Undo |
+| GET | `/calendar/month?month=` | Per day: count, lowest and highest feeling, has a dream |
+| GET | `/calendar/year?year=&kind=&mood=` | Same per day for a whole year, in one small response |
+| GET | `/calendar/years` | Years that have entries |
+| GET | `/entries/on-this-day` | Same date in earlier years |
+| GET | `/entries/random?olderThan=30d&kind=&mood=` | One random older entry |
+| GET | `/search?q=` | FTS5 search with highlighted snippets, paginated |
+| GET / PATCH | `/settings` | Look and timezone |
+| GET | `/export` | Every entry as Markdown files (one per day) in a zip |
+
+- [ ] All inputs and outputs validated with shared Zod schemas; every query scoped to the user
+- [ ] Calendar aggregation done in SQL, not in JS
+- [ ] Daily maintenance cron: purge entries soft-deleted more than 30 days ago, expired sessions
+
+**Done when:** API tests pass on Node SQLite with the real migrations.
+
+## Phase 5 — Web app
+
+- [ ] React Router SPA, Tailwind v4 on the locked tokens, Base UI, Motion
+- [ ] Write screen: local draft (autosave on every keystroke), sync on "Put it down", retry quietly when offline, never clear the page until the save is confirmed or queued
+- [ ] Feeling card after saving; dream toggle and dream mode
+- [ ] Calendar: month and year views, filters by feeling and dreams, year jump, On this day, random old page
+- [ ] Search view
+- [ ] Read and edit with Markdown, Undo for delete and for emptied entries
+- [ ] Settings panel (look only), plus a separate Security page as in Kharcha: trusted devices (revoke), change PIN, backup codes, re-link authenticator, sign out
+- [ ] Installable: manifest, icons (SVG + PNG 192/512 + Apple touch icon), service worker for the app shell
+- [ ] Sign-in screens ported from Kharcha
+
+**Done when:** everything the prototype does works against the real API.
+
+## Phase 6 — Deploy
+
+- [ ] One Worker serving the web build and `/api/*`, on `workers.dev`
+- [ ] CI/CD: checks → D1 migrations → deploy → smoke test (Kharcha's `ci-cd.yml`)
+- [ ] Security headers and CSP as in Kharcha
+- [ ] `docs/deploy.md` runbook; D1 Time Travel and manual encrypted backups
+
+**Done when:** you are writing real entries on the deployed site.
+
+## Phase 7 — Android app
+
+- [ ] Expo + Expo Router on the same tokens (`theme.ts`, kept equal to `tokens.css` by a test)
+- [ ] Opens straight to the write screen; keyboard never covers "Put it down"
+- [ ] Bottom navigation (Write, Calendar, settings) within thumb reach
+- [ ] Local draft storage; queued saves when offline
+- [ ] Calendar with swipe between months
+- [ ] Sign-in, fingerprint lock with "Use PIN" fallback, auto-lock after time in the background, secure token storage, screenshots and recents blocked, Security settings (all from Kharcha)
+- [ ] EAS Build (APK) and EAS Update, chained after the web deploy
+
+**Done when:** the APK is installed on your phone and is the app you reach for.
+
+## Phase 8 — Hardening
+
+- [ ] Accessibility pass with axe on every screen; keyboard use throughout
+- [ ] Bundle size budget, empty states, error and retry states
+- [ ] Playwright tests: write → put down → feeling → calendar → edit → undo
+- [ ] Performance check with a few thousand entries (Year view, search)
+
+---
+
+## Later (not planned yet)
+
+| Idea | Note |
+|---|---|
+| AI search by meaning | Workers AI embeddings + Vectorize; stays in your Cloudflare account. The base for dream threads and monthly look-backs if wanted |
+| Unsent letters | Second journal type: "Dear…" header, envelope mark in the calendar |
+| Voice dump | Speak instead of type; best on Android |
+| Encryption | Decide before AI: if the server can't read entries, AI search can't either |
+| Paper texture | Very faint, optional |
+
+## Open decisions
+
+| Decision | Recommendation |
+|---|---|
+| App name | Dinlipi (decided) |
+| Final palette, font, size | Paper · Literata · Medium (decided; revisit after living with the prototype) |
+| Android only, installed from an EAS link | Yes, as with Kharcha |
+| Drafts sync across devices | No: a draft lives on the device it was started on; only finished entries sync |
+| Look settings synced or per device | Synced, so phone and laptop feel the same |

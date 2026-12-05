@@ -1,0 +1,5 @@
+<!-- Android adaptive icon foreground: the mark alone, inside the 66% safe zone, on a transparent ground (background #f7f4ee). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <circle cx="256" cy="256" r="150" fill="#6c876b"/>
+  <path d="M172 288c30-5 46-36 68-55 20-18 39-11 36 9-5 25-36 41-22 57 13 14 43-5 64-27" fill="none" stroke="#f7f4ee" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

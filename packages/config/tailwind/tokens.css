@@ -1,0 +1,141 @@
+/*
+ * Dinlipi design tokens (Tailwind v4), shared by web and mobile (Android mirrors
+ * them in apps/mobile/src/lib/theme.ts, kept equal by a test). Locked from
+ * prototype/index.html.
+ *
+ * Set on <html>:
+ *   data-pal    paper (default) | stone | dusk | cocoa
+ *   data-theme  light | dark; absent = follow the device
+ *   data-font   literata (default) | fraunces | lora | shantell | figtree
+ *   data-size   s | m (default) | l
+ *   data-dream  present while writing or reading a dream: the page at night
+ *
+ * Contrast (WCAG 2.2), every palette and dream mode, light and dark:
+ *   ink ≥ 9.6:1 and muted ≥ 4.6:1 on bg and surface.
+ *   accent ≥ 3.3:1 in light (≥ 5.9:1 in dark): marks, icons, focus rings and
+ *   borders only, never small text. Line is decorative (dividers only).
+ */
+
+@theme {
+  --font-sans: "Figtree Variable", "Figtree", system-ui, sans-serif;
+
+  --ease-spring: cubic-bezier(0.3, 1.6, 0.5, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --color-bg: var(--d-bg);
+  --color-surface: var(--d-surface);
+  --color-ink: var(--d-ink);
+  --color-muted: var(--d-muted);
+  --color-line: var(--d-line);
+  --color-accent: var(--d-accent);
+  /* Feelings: 0 Heavy, 1 Low, 2 Okay, 3 Good, 4 Bright */
+  --color-m0: var(--d-m0);
+  --color-m1: var(--d-m1);
+  --color-m2: var(--d-m2);
+  --color-m3: var(--d-m3);
+  --color-m4: var(--d-m4);
+  /* Face features drawn on a feeling colour */
+  --color-face: var(--d-face);
+
+  /* The writing font (also the date line) and the writing size */
+  --font-page: var(--d-page-font);
+  --text-page: var(--d-page-size);
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* Paper (default) */
+  --d-bg: light-dark(#f7f4ee, #1f1d1a);
+  --d-surface: light-dark(#efebe3, #292622);
+  --d-ink: light-dark(#38342e, #e4ded4);
+  --d-muted: light-dark(#6e675e, #968e83);
+  --d-line: light-dark(#e3ddd2, #36322c);
+  --d-accent: light-dark(#6c876b, #a0b69d);
+
+  /* Feelings: the same in every palette */
+  --d-m0: light-dark(#a3a9cc, #8189b3); /* Heavy */
+  --d-m1: light-dark(#a9cbd8, #7fa6b5); /* Low */
+  --d-m2: light-dark(#ddd3b8, #b5ac91); /* Okay */
+  --d-m3: light-dark(#b5d6ad, #8fb48a); /* Good */
+  --d-m4: light-dark(#f2c98f, #d8ad6f); /* Bright */
+  --d-face: rgb(40 34 30 / 0.78);
+
+  /* Literata, Medium */
+  --d-page-font: "Literata Variable", "Literata", Georgia, serif;
+  --d-page-size: 19px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Palettes */
+:root[data-pal="stone"] {
+  --d-bg: light-dark(#eef0ec, #1b1e1c);
+  --d-surface: light-dark(#e4e7e2, #242826);
+  --d-ink: light-dark(#2f3532, #dde3de);
+  --d-muted: light-dark(#5f6762, #8b948e);
+  --d-line: light-dark(#d8ddd7, #303532);
+  --d-accent: light-dark(#5b7c84, #93b3b9);
+}
+:root[data-pal="dusk"] {
+  --d-bg: light-dark(#f3f0f2, #1e1b20);
+  --d-surface: light-dark(#eae5e9, #28242b);
+  --d-ink: light-dark(#3a3440, #e4dee7);
+  --d-muted: light-dark(#6a636f, #958c9a);
+  --d-line: light-dark(#e0d9df, #342f38);
+  --d-accent: light-dark(#86709a, #b6a1c2);
+}
+:root[data-pal="cocoa"] {
+  --d-bg: light-dark(#faf6f2, #1f1915);
+  --d-surface: light-dark(#f1e9e1, #2a221d);
+  --d-ink: light-dark(#3b2e26, #ebe0d6);
+  --d-muted: light-dark(#75655a, #9a8a7d);
+  --d-line: light-dark(#e8dcd1, #382d26);
+  --d-accent: light-dark(#8b5a3c, #c99572);
+}
+
+/* Dream mode: the same page at night, dimmer and bluer. Overrides any palette. */
+:root[data-dream] {
+  --d-bg: light-dark(#e8e7f0, #15162a);
+  --d-surface: light-dark(#dedde9, #1e1f37);
+  --d-ink: light-dark(#2e2e46, #dcdcf0);
+  --d-muted: light-dark(#5c5c76, #9b9bba);
+  --d-line: light-dark(#d2d1e0, #2b2c48);
+  --d-accent: light-dark(#66659f, #a9a8e0);
+}
+
+/* Writing fonts. Shantell Sans has a large x-height, so it is set 5% smaller. */
+:root[data-font="fraunces"] {
+  --d-page-font: "Fraunces Variable", "Fraunces", Georgia, serif;
+}
+:root[data-font="lora"] {
+  --d-page-font: "Lora Variable", "Lora", Georgia, serif;
+}
+:root[data-font="shantell"] {
+  --d-page-font: "Shantell Sans Variable", "Shantell Sans", system-ui, sans-serif;
+  --d-page-size: 18px;
+}
+:root[data-font="figtree"] {
+  --d-page-font: "Figtree Variable", "Figtree", system-ui, sans-serif;
+}
+
+/* Writing sizes: Small 17, Medium 19 (default), Large 21 */
+:root[data-size="s"] {
+  --d-page-size: 17px;
+}
+:root[data-size="l"] {
+  --d-page-size: 21px;
+}
+:root[data-font="shantell"][data-size="s"] {
+  --d-page-size: 16px;
+}
+:root[data-font="shantell"][data-size="l"] {
+  --d-page-size: 20px;
+}

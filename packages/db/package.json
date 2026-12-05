@@ -1,0 +1,29 @@
+{
+  "name": "@dinlipi/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "db:generate": "drizzle-kit generate",
+    "db:check": "drizzle-kit check && tsx scripts/check-migrations.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261116.1",
+    "@dinlipi/config": "workspace:*",
+    "@types/node": "26.6.6",
+    "drizzle-kit": "0.31.11",
+    "eslint": "10.16.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@dinlipi/shared": "workspace:*",
+    "drizzle-orm": "0.45.4"
+  }
+}

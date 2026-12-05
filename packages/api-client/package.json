@@ -1,0 +1,26 @@
+{
+  "name": "@dinlipi/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@dinlipi/shared": "workspace:*",
+    "hono": "4.13.19"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261116.1",
+    "@dinlipi/api": "workspace:*",
+    "@dinlipi/config": "workspace:*",
+    "@types/node": "26.6.6",
+    "eslint": "10.16.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

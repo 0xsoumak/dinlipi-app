@@ -1,0 +1,8 @@
+{
+  "extends": "@dinlipi/config/tsconfig/react.json",
+  "include": ["app", ".react-router/types/**/*", "vite.config.ts", "react-router.config.ts"],
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "rootDirs": [".", "./.react-router/types"]
+  }
+}

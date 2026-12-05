@@ -1,0 +1,31 @@
+{
+  "name": "@dinlipi/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./app": "./src/app.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "dev": "node -e \"require('fs').mkdirSync('../web/build/client',{recursive:true})\" && wrangler dev",
+    "dev:lan": "node -e \"require('fs').mkdirSync('../web/build/client',{recursive:true})\" && wrangler dev --ip 0.0.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261116.1",
+    "@dinlipi/config": "workspace:*",
+    "@types/node": "26.6.6",
+    "eslint": "10.16.0",
+    "typescript": "5.9.3",
+    "wrangler": "4.163.0",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@dinlipi/db": "workspace:*",
+    "@dinlipi/shared": "workspace:*",
+    "hono": "4.13.19",
+    "zod": "4.6.7"
+  }
+}
