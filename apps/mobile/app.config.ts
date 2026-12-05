@@ -6,7 +6,7 @@ import type { ExpoConfig } from "expo/config";
 // The EAS project this app belongs to (from `eas init`, see docs/deploy.md).
 // Not a secret. Builds and over-the-air updates need it; until it's set,
 // `expo start` still works.
-const EAS_PROJECT_ID: string = ""; // from `eas init`
+const EAS_PROJECT_ID: string = "1b37ed3c-33cf-43e0-b500-61758734648e"; // from `eas init`
 
 // Paper, the default palette (light), behind the icon and the splash screen.
 const PAPER = "#f7f4ee";
