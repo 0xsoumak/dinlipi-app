@@ -8,11 +8,11 @@ import {
   entryCreateSchema,
   entryListQuerySchema,
   entryPatchSchema,
-  onThisDayDates,
+  onThisDayKeys,
   RANDOM_MIN_AGE_DAYS,
   randomQuerySchema,
 } from "@dinlipi/shared";
-import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { iso } from "../auth/session";
 import { liveEntries, toEntry } from "../data/entries";
@@ -51,11 +51,17 @@ export const entryRoutes = new Hono<AppEnv>()
     const { userId } = c.get("auth");
     const db = c.get("db");
     const today = localToday(c.get("now"), await loadSettings(db, userId));
-    const dates = onThisDayDates(today, `${Number(today.slice(0, 4)) - 100}-01-01`);
+    // Earlier years only, the same month and day (see onThisDayKeys).
     const rows = await db
       .select()
       .from(entries)
-      .where(and(liveEntries(userId), inArray(entries.localDate, dates)))
+      .where(
+        and(
+          liveEntries(userId),
+          lt(entries.localDate, `${today.slice(0, 4)}-01-01`),
+          inArray(sql<string>`substr(${entries.localDate}, 6)`, onThisDayKeys(today)),
+        ),
+      )
       .orderBy(desc(entries.localDate), asc(entries.writtenAt))
       .all();
     return c.json(rows.map(toEntry));

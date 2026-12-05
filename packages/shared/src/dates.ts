@@ -152,6 +152,18 @@ export function onThisDayDates(today: LocalDate, since: LocalDate): LocalDate[] 
   return out;
 }
 
+/**
+ * The same as `onThisDayDates`, as month-days ("12-05"): matched against
+ * earlier years in one query, however many years there are (D1 allows only
+ * 100 bound values per query).
+ */
+export function onThisDayKeys(today: LocalDate): string[] {
+  const { y, m, d } = parseLocalDate(today);
+  const key = today.slice(5);
+  // 28 February in a year without a 29th also remembers the 29ths.
+  return m === 2 && d === 28 && !isLeapYear(y) ? [key, "02-29"] : [key];
+}
+
 /** Whole years between two dates, for "A year ago" / "3 years ago". */
 export function yearsBetween(earlier: LocalDate, later: LocalDate): number {
   return Number(later.slice(0, 4)) - Number(earlier.slice(0, 4));

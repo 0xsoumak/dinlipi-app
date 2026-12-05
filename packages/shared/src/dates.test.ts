@@ -8,6 +8,7 @@ import {
   monthGrid,
   monthRange,
   onThisDayDates,
+  onThisDayKeys,
   toLocalDate,
   yearGrid,
   yearsBetween,
@@ -81,6 +82,19 @@ describe("on this day", () => {
       "2023-02-28",
     ]);
     expect(onThisDayDates("2028-02-29", "2023-01-01")).toEqual(["2024-02-29"]);
+  });
+
+  it("matches the same days by month and day (one query, any number of years)", () => {
+    for (let day = "2023-01-01"; day <= "2029-12-31"; day = addDays(day, 1)) {
+      const keys = new Set(onThisDayKeys(day));
+      const byKey = [];
+      for (let y = Number(day.slice(0, 4)) - 1; y >= 2020; y--)
+        for (const k of keys) {
+          const date = `${y}-${k}`;
+          if (isValidLocalDate(date)) byKey.push(date);
+        }
+      expect(byKey.sort(), day).toEqual(onThisDayDates(day, "2020-01-01").sort());
+    }
   });
 
   it("counts whole years for the label", () => {

@@ -27,6 +27,8 @@ class Statement {
   }
 
   bind(...values: Value[]) {
+    // Real D1 refuses more than 100 bound values in one query; fail here too.
+    if (values.length > 100) throw new Error(`D1 allows 100 bound values, got ${values.length}`);
     return new Statement(this.db, this.sql, values.map(toSqlite));
   }
 
