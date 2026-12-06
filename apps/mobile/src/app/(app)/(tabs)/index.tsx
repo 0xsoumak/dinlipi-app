@@ -78,7 +78,9 @@ function Write() {
 
   async function done() {
     if (empty || long) return;
-    const saved = await pages.putDown(draft);
+    // Anything that throws here must still say so: a silent failure looks like
+    // a button that does nothing, with the page left as it was.
+    const saved = await pages.putDown(draft).catch(() => null);
     if (!saved) {
       toast({ message: "Couldn’t keep that safe just now. It’s still here; try again." });
       return;
@@ -105,8 +107,8 @@ function Write() {
           flex: 1,
           paddingHorizontal: 22,
           paddingTop: 14,
-          // Above the keyboard while it's open, above the tabs otherwise.
-          paddingBottom: keyboard ? keyboard + 10 : tabBar - 24,
+          // Above the keyboard while it's open (the tabs hide), above the floating tabs otherwise.
+          paddingBottom: keyboard ? keyboard + 10 : tabBar - 4,
         }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>

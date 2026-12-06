@@ -23,7 +23,7 @@ export type Palette = (typeof PALETTES)[number];
 export const COLOR_MODES = ["auto", "light", "dark"] as const;
 export type ColorMode = (typeof COLOR_MODES)[number];
 
-export const PAGE_FONTS = ["literata", "fraunces", "lora", "shantell", "figtree"] as const;
+export const PAGE_FONTS = ["lora", "shantell", "figtree"] as const;
 export type PageFont = (typeof PAGE_FONTS)[number];
 
 export const TEXT_SIZES = ["s", "m", "l"] as const;
@@ -32,7 +32,7 @@ export type TextSize = (typeof TEXT_SIZES)[number];
 export const DEFAULT_LOOK = {
   palette: "paper",
   mode: "auto",
-  font: "literata",
+  font: "lora",
   textSize: "m",
 } as const satisfies { palette: Palette; mode: ColorMode; font: PageFont; textSize: TextSize };
 

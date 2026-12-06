@@ -6,7 +6,7 @@
  * Set on <html>:
  *   data-pal    paper (default) | stone | dusk | cocoa
  *   data-theme  light | dark; absent = follow the device
- *   data-font   literata (default) | fraunces | lora | shantell | figtree
+ *   data-font   lora (default) | shantell | figtree
  *   data-size   s | m (default) | l
  *   data-dream  present while writing or reading a dream: the page at night
  *
@@ -63,8 +63,8 @@
   --d-m4: light-dark(#f2c98f, #d8ad6f); /* Bright */
   --d-face: rgb(40 34 30 / 0.78);
 
-  /* Literata, Medium */
-  --d-page-font: "Literata Variable", "Literata", Georgia, serif;
+  /* Lora, Medium */
+  --d-page-font: "Lora Variable", "Lora", Georgia, serif;
   --d-page-size: 19px;
 }
 
@@ -112,12 +112,6 @@
 }
 
 /* Writing fonts. Shantell Sans has a large x-height, so it is set 5% smaller. */
-:root[data-font="fraunces"] {
-  --d-page-font: "Fraunces Variable", "Fraunces", Georgia, serif;
-}
-:root[data-font="lora"] {
-  --d-page-font: "Lora Variable", "Lora", Georgia, serif;
-}
 :root[data-font="shantell"] {
   --d-page-font: "Shantell Sans Variable", "Shantell Sans", system-ui, sans-serif;
   --d-page-size: 18px;

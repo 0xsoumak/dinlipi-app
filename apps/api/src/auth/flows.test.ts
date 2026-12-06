@@ -660,7 +660,7 @@ describe("settings", () => {
       timezone: "Asia/Kolkata",
       palette: "paper",
       mode: "auto",
-      font: "literata",
+      font: "lora",
       textSize: "m",
       autoLockSeconds: 60,
     });

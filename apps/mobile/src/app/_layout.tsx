@@ -1,13 +1,13 @@
 // Root: fonts, saved tokens and the look load behind the splash screen; then
 // either sign-in or the app, with the lock screen over the app when locked.
 // Screenshots are blocked and the recents preview is blank everywhere (FLAG_SECURE).
+// Before anything that makes ids (see lib/crypto.ts).
+import "../lib/crypto";
 // One file per font weight: the package index would bundle every weight and italic.
 import { Figtree_400Regular } from "@expo-google-fonts/figtree/400Regular";
 import { Figtree_500Medium } from "@expo-google-fonts/figtree/500Medium";
 import { Figtree_600SemiBold } from "@expo-google-fonts/figtree/600SemiBold";
 import { Figtree_700Bold } from "@expo-google-fonts/figtree/700Bold";
-import { Fraunces_400Regular } from "@expo-google-fonts/fraunces/400Regular";
-import { Literata_400Regular } from "@expo-google-fonts/literata/400Regular";
 import { Lora_400Regular } from "@expo-google-fonts/lora/400Regular";
 import { ShantellSans_400Regular } from "@expo-google-fonts/shantell-sans/400Regular";
 import { ApiProvider } from "@dinlipi/api-client/react";
@@ -35,8 +35,6 @@ export default function Root() {
     Figtree_500Medium,
     Figtree_600SemiBold,
     Figtree_700Bold,
-    Literata_400Regular,
-    Fraunces_400Regular,
     Lora_400Regular,
     ShantellSans_400Regular,
   });
