@@ -60,16 +60,6 @@ export const PALETTE_INFO: Record<Palette, { name: string; light: string[]; dark
 const DREAM_BG = ["#e8e7f0", "#15162a"] as const;
 
 export const FONT_INFO: Record<PageFont, { name: string; note: string; family: string }> = {
-  literata: {
-    name: "Literata",
-    note: "Bookish, steady",
-    family: '"Literata Variable", Georgia, serif',
-  },
-  fraunces: {
-    name: "Fraunces",
-    note: "Soft, a little playful",
-    family: '"Fraunces Variable", Georgia, serif',
-  },
   lora: {
     name: "Lora",
     note: "Gentle calligraphic curves",

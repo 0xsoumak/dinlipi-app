@@ -1,6 +1,4 @@
 import "@fontsource-variable/figtree";
-import "@fontsource-variable/literata/opsz.css";
-import "@fontsource-variable/fraunces";
 import "@fontsource-variable/lora";
 import "@fontsource-variable/shantell-sans";
 import "./app.css";

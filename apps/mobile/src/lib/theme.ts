@@ -138,13 +138,6 @@ export const PAGE_FONTS: Record<
   PageFont,
   { family: string; name: string; note: string; scale: number }
 > = {
-  literata: { family: "Literata_400Regular", name: "Literata", note: "Bookish, steady", scale: 1 },
-  fraunces: {
-    family: "Fraunces_400Regular",
-    name: "Fraunces",
-    note: "Soft, a little playful",
-    scale: 1,
-  },
   lora: { family: "Lora_400Regular", name: "Lora", note: "Gentle calligraphic curves", scale: 1 },
   shantell: {
     family: "ShantellSans_400Regular",

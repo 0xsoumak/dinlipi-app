@@ -1,5 +1,6 @@
-// Calendar: a month of faces (swipe to turn the page), the chosen day's
-// entries, On this day, and gentle filters (dreams, one feeling).
+// Calendar: a month of faces on a card (swipe to turn the page), gentle
+// filters (dreams, one feeling), the chosen day's pages, On this day, and a
+// random old page. Search lives in the round button beside the tabs.
 import type { EntryFilters } from "@dinlipi/api-client";
 import { useDay, useMonth, useOnThisDay } from "@dinlipi/api-client/react";
 import {
@@ -15,10 +16,10 @@ import {
   type LocalMonth,
 } from "@dinlipi/shared";
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
-import { PanResponder, Pressable, View } from "react-native";
+import { useMemo, useState, type ReactNode } from "react";
+import { PanResponder, Pressable, ScrollView, View } from "react-native";
 import { api, today as todayOnPhone } from "../../../lib/api";
-import { dayName, fullDay, monthLabel, plural, rangeWords } from "../../../lib/format";
+import { dayName, fullDay, monthName, plural, rangeWords } from "../../../lib/format";
 import { usePrefs } from "../../../lib/prefs";
 import { IconButton } from "../../../ui/Button";
 import { LoadError } from "../../../ui/Card";
@@ -50,64 +51,19 @@ export default function Calendar() {
     setDay(next === monthOf(today) ? today : null);
   };
 
-  const what =
-    mood != null
-      ? dreams
-        ? `Dreams that felt ${FEELINGS[mood].toLowerCase()}`
-        : `${FEELINGS[mood]} days`
-      : "Dreams only";
-
   return (
     <Screen>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-        <IconButton icon="chevronLeft" label="Previous month" onPress={() => shift(-1)} />
-        <T
-          page
-          size={24}
-          accessibilityRole="header"
-          accessibilityLiveRegion="polite"
-          style={{ flex: 1, textAlign: "center" }}
-        >
-          {monthLabel(month)}
-        </T>
-        <IconButton icon="chevronRight" label="Next month" onPress={() => shift(1)} />
-      </View>
+      <Header
+        month={month}
+        onNow={onNow}
+        onShift={shift}
+        onToday={() => {
+          setMonth(monthOf(today));
+          setDay(today);
+        }}
+      />
 
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <Toggle on={dreams} label="Dreams only" onPress={() => setDreams((d) => !d)} />
-        <Pill label="Search" icon="search" onPress={() => router.push("/search")} />
-        <RandomPage filters={filters} />
-      </View>
-
-      {(filtering || !onNow) && (
-        <View style={{ flexDirection: "row", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
-          {filtering && (
-            <T size={14} tone="muted">
-              {what}
-            </T>
-          )}
-          {filtering && (
-            <Link
-              label="Show everything"
-              onPress={() => {
-                setDreams(false);
-                setMood(null);
-              }}
-            />
-          )}
-          {!onNow && (
-            <Link
-              label="Back to today"
-              onPress={() => {
-                setMonth(monthOf(today));
-                setDay(today);
-              }}
-            />
-          )}
-        </View>
-      )}
-
-      <MonthGrid
+      <MonthCard
         month={month}
         today={today}
         selected={day}
@@ -117,97 +73,83 @@ export default function Calendar() {
         onSwipe={shift}
       />
 
-      <Legend mood={mood} onMood={(m) => setMood((cur) => (cur === m ? null : m))} />
+      <Filters
+        dreams={dreams}
+        mood={mood}
+        onDreams={() => setDreams((d) => !d)}
+        onMood={(m) => setMood((cur) => (cur === m ? null : m))}
+        onClear={
+          filtering
+            ? () => {
+                setDreams(false);
+                setMood(null);
+              }
+            : undefined
+        }
+      />
 
-      {onNow && !filtering && <OnThisDay today={today} />}
       {day && monthOf(day) === month && (
         <DayList day={day} today={today} filters={filters} dreamsOnly={dreams} />
       )}
+      {onNow && !filtering && <OnThisDay today={today} />}
+      <RandomPage filters={filters} />
     </Screen>
   );
 }
 
-/* ---------- small controls ---------- */
+/* ---------- header ---------- */
 
-function Toggle({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
-  const { colors: c } = usePrefs();
-  return (
-    <Pressable
-      accessibilityRole="switch"
-      accessibilityState={{ checked: on }}
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        minHeight: 40,
-        paddingHorizontal: 14,
-        borderRadius: 999,
-        borderWidth: 1,
-        borderColor: on ? c.accent : c.line,
-        backgroundColor: on ? c.accentSoft : pressed ? c.raised : "transparent",
-      })}
-    >
-      <Moon size={14} color={on ? c.ink : c.accent} />
-      <T size={14} tone={on ? "ink" : "muted"}>
-        Dreams
-      </T>
-    </Pressable>
-  );
-}
-
-function Pill({
-  label,
-  icon,
-  onPress,
-  disabled,
+function Header({
+  month,
+  onNow,
+  onShift,
+  onToday,
 }: {
-  label: string;
-  icon: "search" | "shuffle";
-  onPress: () => void;
-  disabled?: boolean;
+  month: LocalMonth;
+  onNow: boolean;
+  onShift: (dir: 1 | -1) => void;
+  onToday: () => void;
 }) {
   const { colors: c } = usePrefs();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        minHeight: 40,
-        paddingHorizontal: 14,
-        borderRadius: 999,
-        borderWidth: 1,
-        borderColor: c.line,
-        backgroundColor: pressed ? c.raised : "transparent",
-        opacity: disabled ? 0.6 : 1,
-      })}
-    >
-      <Icon name={icon} size={16} color={c.muted} />
-      <T size={14} tone="muted">
-        {label}
-      </T>
-    </Pressable>
-  );
-}
-
-function Link({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      hitSlop={10}
-      style={{ minHeight: 32, justifyContent: "center" }}
-    >
-      <T size={14} tone="accent" style={{ textDecorationLine: "underline" }}>
-        {label}
-      </T>
-    </Pressable>
+    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, paddingTop: 4 }}>
+      <View
+        accessible
+        accessibilityRole="header"
+        accessibilityLiveRegion="polite"
+        style={{ flex: 1 }}
+      >
+        <T size={14} tone="muted" weight="medium">
+          {month.slice(0, 4)}
+        </T>
+        <T page size={34} style={{ lineHeight: 42 }}>
+          {monthName(month)}
+        </T>
+      </View>
+      {!onNow && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back to this month"
+          onPress={onToday}
+          style={({ pressed }) => ({
+            minHeight: 40,
+            paddingHorizontal: 14,
+            marginBottom: 4,
+            borderRadius: 999,
+            justifyContent: "center",
+            borderWidth: 1,
+            borderColor: c.line,
+            backgroundColor: pressed ? c.raised : "transparent",
+          })}
+        >
+          <T size={14} weight="medium">
+            Today
+          </T>
+        </Pressable>
+      )}
+      <IconButton icon="chevronLeft" label="Previous month" onPress={() => onShift(-1)} />
+      <IconButton icon="chevronRight" label="Next month" onPress={() => onShift(1)} />
+    </View>
   );
 }
 
@@ -216,7 +158,7 @@ function Link({ label, onPress }: { label: string; onPress: () => void }) {
 function DayMark({ day, size }: { day: CalendarDay; size: number }) {
   const { colors: c } = usePrefs();
   if (day.low == null || day.high == null)
-    return <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.accent }} />;
+    return <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.accent }} />;
   if (day.low === day.high) return <Face mood={day.low} size={size} />;
   const half = Math.round(size * 0.72);
   return (
@@ -229,7 +171,7 @@ function DayMark({ day, size }: { day: CalendarDay; size: number }) {
   );
 }
 
-function MonthGrid({
+function MonthCard({
   month,
   today,
   selected,
@@ -252,6 +194,8 @@ function MonthGrid({
   const grid = monthGrid(month);
   const [width, setWidth] = useState(0);
   const cell = width / 7;
+  const mark = Math.min(24, Math.round(cell * 0.44));
+  const written = data.data?.filter((d) => d.count > 0).length ?? 0;
 
   // A sideways swipe turns the page; vertical drags still scroll the screen.
   const pan = useMemo(
@@ -273,135 +217,218 @@ function MonthGrid({
 
   return (
     <View
-      {...pan.panHandlers}
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      accessibilityHint="Swipe left or right for another month"
-      style={{ flexDirection: "row", flexWrap: "wrap", opacity: data.isFetching ? 0.75 : 1 }}
+      style={{
+        backgroundColor: c.surface,
+        borderRadius: 28,
+        borderWidth: 1,
+        borderColor: c.line,
+        paddingHorizontal: 8,
+        paddingTop: 14,
+        paddingBottom: 10,
+      }}
     >
-      {WEEK.map((w, i) => (
-        <View key={i} style={{ width: cell, alignItems: "center", paddingBottom: 6 }}>
-          <T size={12} tone="muted" importantForAccessibility="no">
-            {w}
-          </T>
-        </View>
-      ))}
-      {Array.from({ length: grid.lead }, (_, i) => (
-        <View key={`lead${i}`} style={{ width: cell, height: cell }} />
-      ))}
-      {width > 0 &&
-        grid.days.map((date) => {
-          const d = byDate.get(date);
-          const isToday = date === today;
-          const isSel = date === selected;
-          const label = [
-            fullDay(date),
-            d && plural(d.count, "entry", "entries"),
-            d?.hasDream && "with a dream",
-            d?.low != null && d.high != null && `feeling ${rangeWords(d.low, d.high)}`,
-          ]
-            .filter(Boolean)
-            .join(", ");
-          return (
-            <Pressable
-              key={date}
-              accessibilityRole="button"
-              accessibilityLabel={label}
-              accessibilityState={{ selected: isSel }}
-              onPress={() => onSelect(date)}
-              style={{ width: cell, height: cell, padding: 2 }}
-            >
-              <View
-                style={{
-                  flex: 1,
-                  borderRadius: 14,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 2,
-                  borderWidth: isSel || isToday ? 1.5 : 0,
-                  borderColor: isSel ? c.ink : c.accent,
-                  backgroundColor: isSel ? c.raised : "transparent",
-                }}
+      <View
+        {...pan.panHandlers}
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        accessibilityHint="Swipe left or right for another month"
+        style={{ flexDirection: "row", flexWrap: "wrap", opacity: data.isFetching ? 0.75 : 1 }}
+      >
+        {WEEK.map((w, i) => (
+          <View key={i} style={{ width: cell, alignItems: "center", paddingBottom: 8 }}>
+            <T size={12} weight="semibold" tone="muted" importantForAccessibility="no">
+              {w}
+            </T>
+          </View>
+        ))}
+        {Array.from({ length: grid.lead }, (_, i) => (
+          <View key={`lead${i}`} style={{ width: cell, height: cell + 6 }} />
+        ))}
+        {width > 0 &&
+          grid.days.map((date) => {
+            const d = byDate.get(date);
+            const isToday = date === today;
+            const isSel = date === selected;
+            const later = date > today;
+            const label = [
+              fullDay(date),
+              d && plural(d.count, "page"),
+              d?.hasDream && "with a dream",
+              d?.low != null && d.high != null && `feeling ${rangeWords(d.low, d.high)}`,
+            ]
+              .filter(Boolean)
+              .join(", ");
+            return (
+              <Pressable
+                key={date}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                accessibilityState={{ selected: isSel }}
+                onPress={() => onSelect(date)}
+                style={{ width: cell, height: cell + 6, padding: 2 }}
               >
-                <T
-                  size={11}
-                  tone={isToday ? "accent" : "muted"}
-                  weight={isToday ? "bold" : "regular"}
-                >
-                  {Number(date.slice(8))}
-                </T>
-                {d ? (
-                  <DayMark day={d} size={Math.min(26, Math.round(cell * 0.46))} />
-                ) : (
-                  <View style={{ height: Math.min(26, Math.round(cell * 0.46)) }} />
-                )}
-                {d?.hasDream && !dreamsOnly && (
-                  <View style={{ position: "absolute", top: 4, right: 5 }}>
-                    <Moon size={9} color={c.accent} />
+                {({ pressed }) => (
+                  <View
+                    style={{
+                      flex: 1,
+                      borderRadius: 16,
+                      alignItems: "center",
+                      paddingTop: 5,
+                      gap: 3,
+                      backgroundColor: isSel ? c.bg : pressed ? c.raised : "transparent",
+                      borderWidth: isSel ? 1.5 : 0,
+                      borderColor: c.ink,
+                      opacity: later ? 0.45 : 1,
+                    }}
+                  >
+                    <View
+                      style={{
+                        minWidth: 22,
+                        height: 22,
+                        paddingHorizontal: 4,
+                        borderRadius: 11,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backgroundColor: isToday ? c.ink : "transparent",
+                      }}
+                    >
+                      <T
+                        size={12}
+                        weight={isToday || isSel ? "bold" : "medium"}
+                        style={{ color: isToday ? c.bg : d ? c.ink : c.muted }}
+                      >
+                        {Number(date.slice(8))}
+                      </T>
+                    </View>
+                    {d ? <DayMark day={d} size={mark} /> : null}
+                    {d?.hasDream && !dreamsOnly && (
+                      <View style={{ position: "absolute", top: 4, right: 4 }}>
+                        <Moon size={9} color={c.accent} />
+                      </View>
+                    )}
                   </View>
                 )}
-              </View>
-            </Pressable>
-          );
-        })}
+              </Pressable>
+            );
+          })}
+      </View>
+      {data.data && (
+        <T size={13} tone="muted" style={{ textAlign: "center", paddingTop: 6 }}>
+          {written ? `Pages on ${plural(written, "day")}` : "Nothing here yet"}
+        </T>
+      )}
     </View>
   );
 }
 
-/* ---------- legend, lists ---------- */
+/* ---------- filters ---------- */
 
-function Legend({ mood, onMood }: { mood: Feeling | null; onMood: (m: Feeling) => void }) {
+function Chip({
+  on,
+  label,
+  hint,
+  onPress,
+  children,
+}: {
+  on: boolean;
+  label: string;
+  hint?: string;
+  onPress: () => void;
+  children: ReactNode;
+}) {
   const { colors: c } = usePrefs();
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-      {FEELING_VALUES.map((m) => (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={hint ?? label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        minHeight: 40,
+        paddingHorizontal: 14,
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: on ? c.ink : c.line,
+        backgroundColor: on ? c.raised : pressed ? c.raised : c.surface,
+      })}
+    >
+      {children}
+      <T size={14} weight={on ? "semibold" : "medium"} tone={on ? "ink" : "muted"}>
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+
+function Filters({
+  dreams,
+  mood,
+  onDreams,
+  onMood,
+  onClear,
+}: {
+  dreams: boolean;
+  mood: Feeling | null;
+  onDreams: () => void;
+  onMood: (m: Feeling) => void;
+  onClear?: () => void;
+}) {
+  const { colors: c } = usePrefs();
+  return (
+    <View style={{ gap: 8 }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        // Bleed to the screen edges so chips scroll past the padding.
+        style={{ marginHorizontal: -20 }}
+        contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
+      >
+        <Chip on={dreams} label="Dreams" onPress={onDreams}>
+          <Moon size={14} color={dreams ? c.ink : c.accent} />
+        </Chip>
+        {FEELING_VALUES.map((m) => (
+          <Chip
+            key={m}
+            on={mood === m}
+            label={FEELINGS[m]}
+            hint={`Only ${FEELINGS[m].toLowerCase()} days`}
+            onPress={() => onMood(m)}
+          >
+            <Face mood={m} size={16} />
+          </Chip>
+        ))}
+      </ScrollView>
+      {onClear && (
         <Pressable
-          key={m}
           accessibilityRole="button"
-          accessibilityState={{ selected: mood === m }}
-          accessibilityLabel={`Show only ${FEELINGS[m].toLowerCase()} days`}
-          onPress={() => onMood(m)}
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 5,
-            minHeight: 36,
-            paddingHorizontal: 10,
-            borderRadius: 999,
-            borderWidth: 1,
-            borderColor: mood === m ? c.accent : "transparent",
-            backgroundColor: mood === m ? c.accentSoft : "transparent",
-            opacity: mood != null && mood !== m ? 0.55 : 1,
-          }}
+          onPress={onClear}
+          hitSlop={10}
+          style={{ alignSelf: "flex-start", minHeight: 32, justifyContent: "center" }}
         >
-          <Face mood={m} size={16} />
-          <T size={13} tone="muted">
-            {FEELINGS[m]}
+          <T size={14} tone="muted" style={{ textDecorationLine: "underline" }}>
+            Show everything
           </T>
         </Pressable>
-      ))}
+      )}
     </View>
   );
 }
 
-function OnThisDay({ today }: { today: LocalDate }) {
-  const list = useOnThisDay();
-  if (!list.data?.length) return null;
+/* ---------- lists ---------- */
+
+function SectionTitle({ title, note }: { title: string; note?: string }) {
   return (
-    <View style={{ gap: 10 }}>
-      <T page size={20} accessibilityRole="header">
-        On this day
+    <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
+      <T page size={22} accessibilityRole="header" style={{ flexShrink: 1 }}>
+        {title}
       </T>
-      {list.data.map((e) => {
-        const n = yearsBetween(e.localDate, today);
-        return (
-          <EntryCard
-            key={e.id}
-            entry={e}
-            lead={n === 1 ? "A year ago" : `${n} years ago`}
-            lines={3}
-          />
-        );
-      })}
+      {note ? (
+        <T size={13} tone="muted">
+          {note}
+        </T>
+      ) : null}
     </View>
   );
 }
@@ -417,30 +444,63 @@ function DayList({
   filters: EntryFilters;
   dreamsOnly: boolean;
 }) {
+  const { colors: c } = usePrefs();
   const list = useDay(day, filters);
+  const count = list.data?.length ?? 0;
   return (
     <View style={{ gap: 10 }}>
-      <T page size={20} accessibilityRole="header">
-        {dayName(day, today)}
-      </T>
+      <SectionTitle title={dayName(day, today)} note={count ? plural(count, "page") : undefined} />
       {list.isError ? (
         <LoadError title="Couldn’t load this day" onRetry={() => void list.refetch()} />
-      ) : list.data?.length ? (
-        list.data.map((e) => <EntryCard key={e.id} entry={e} />)
+      ) : count ? (
+        list.data!.map((e) => <EntryCard key={e.id} entry={e} />)
       ) : list.data ? (
-        <T tone="muted">{dreamsOnly ? "No dream written down." : "A quiet day."}</T>
+        <View
+          style={{
+            borderRadius: 22,
+            borderWidth: 1,
+            borderStyle: "dashed",
+            borderColor: c.line,
+            paddingVertical: 20,
+            paddingHorizontal: 18,
+          }}
+        >
+          <T tone="muted">{dreamsOnly ? "No dream written down." : "A quiet day."}</T>
+        </View>
       ) : null}
     </View>
   );
 }
 
+function OnThisDay({ today }: { today: LocalDate }) {
+  const list = useOnThisDay();
+  if (!list.data?.length) return null;
+  return (
+    <View style={{ gap: 10 }}>
+      <SectionTitle title="On this day" />
+      {list.data.map((e) => {
+        const n = yearsBetween(e.localDate, today);
+        return (
+          <EntryCard
+            key={e.id}
+            entry={e}
+            lead={n === 1 ? "A year ago" : `${n} years ago`}
+            lines={3}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
 function RandomPage({ filters }: { filters: EntryFilters }) {
+  const { colors: c } = usePrefs();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   return (
-    <Pill
-      label="Random old page"
-      icon="shuffle"
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: busy, busy }}
       disabled={busy}
       onPress={async () => {
         setBusy(true);
@@ -454,6 +514,37 @@ function RandomPage({ filters }: { filters: EntryFilters }) {
           setBusy(false);
         }
       }}
-    />
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 14,
+        padding: 16,
+        borderRadius: 22,
+        backgroundColor: pressed ? c.raised : c.surface,
+        borderWidth: 1,
+        borderColor: c.line,
+        opacity: busy ? 0.6 : 1,
+      })}
+    >
+      <View
+        style={{
+          width: 40,
+          height: 40,
+          borderRadius: 20,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: c.accentSoft,
+        }}
+      >
+        <Icon name="shuffle" size={18} color={c.ink} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T weight="medium">Visit an old page</T>
+        <T size={13} tone="muted">
+          A random one, at least a month old
+        </T>
+      </View>
+      <Icon name="chevronRight" size={18} color={c.muted} />
+    </Pressable>
   );
 }
